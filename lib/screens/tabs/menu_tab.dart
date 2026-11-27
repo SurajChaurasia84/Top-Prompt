@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import '../developer_info_screen.dart';
 import '../history_screen.dart';
+import '../how_to_use_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../constants/app_theme.dart';
-import '../../services/favorites_service.dart';
 
 class MenuTab extends StatelessWidget {
   final ThemeMode themeMode;
@@ -50,7 +50,7 @@ class MenuTab extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),
                   child: Image.asset(
-                    'assets/icon.jpeg',
+                    'assets/icon.png',
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Container(
                       color: primaryColor,
@@ -97,82 +97,15 @@ class MenuTab extends StatelessWidget {
                   ),
                   _buildMenuRow(
                     context,
-                    icon: Icons.person_outline,
-                    title: 'Follow Me',
-                    onTap: () async {
-                      final String link = FavoritesService.followMeLink.trim();
-                      if (link.isEmpty) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Link not available'),
-                            ),
-                          );
-                        }
-                        return;
-                      }
-                      final Uri url = Uri.parse(link);
-                      try {
-                        if (await canLaunchUrl(url)) {
-                          await launchUrl(url, mode: LaunchMode.externalApplication);
-                        } else {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Could not open follow link.'),
-                              ),
-                            );
-                          }
-                        }
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Error: $e'),
-                            ),
-                          );
-                        }
-                      }
-                    },
-                  ),
-                  _buildMenuRow(
-                    context,
                     icon: Icons.play_circle_outline,
                     title: 'How to use?',
-                    onTap: () async {
-                      final String link = FavoritesService.howToUseLink.trim();
-                      if (link.isEmpty) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Link not available'),
-                            ),
-                          );
-                        }
-                        return;
-                      }
-                      final Uri url = Uri.parse(link);
-                      try {
-                        if (await canLaunchUrl(url)) {
-                          await launchUrl(url, mode: LaunchMode.externalApplication);
-                        } else {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Could not open tutorial link.'),
-                              ),
-                            );
-                          }
-                        }
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Error: $e'),
-                            ),
-                          );
-                        }
-                      }
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const HowToUseScreen(),
+                        ),
+                      );
                     },
                   ),
                   _buildMenuRow(
@@ -181,7 +114,7 @@ class MenuTab extends StatelessWidget {
                     title: 'Share The app',
                     onTap: () {
                       Share.share(
-                        'Hey! Check out Top Prompt - the ultimate AI prompt generator and template manager! 🚀\n\nDownload the app now: https://play.google.com/store/apps/details?id=com.topprompt.apps',
+                        'Hey! Check out Top Prompt - AI photo editing prompts for popular AI tools! 🚀\n\nDownload the app now: https://play.google.com/store/apps/details?id=com.aiapp.topprompt',
                         subject: 'Top Prompt App',
                       );
                     },
@@ -212,7 +145,7 @@ class MenuTab extends StatelessWidget {
                     icon: Icons.star_border,
                     title: 'Rate Us',
                     onTap: () async {
-                      final Uri url = Uri.parse('https://play.google.com/store/apps/details?id=com.topprompt.apps');
+                      final Uri url = Uri.parse('https://play.google.com/store/apps/details?id=com.aiapp.topprompt');
                       try {
                         if (await canLaunchUrl(url)) {
                           await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -239,11 +172,11 @@ class MenuTab extends StatelessWidget {
                   _buildMenuRow(
                     context,
                     icon: Icons.chat_bubble_outline,
-                    title: 'Contact Us',
+                    title: 'Need Help?',
                     onTap: () async {
                       final Uri emailLaunchUri = Uri(
                         scheme: 'mailto',
-                        path: 'topprompt.app@gmail.com',
+                        path: 'contact.appsinfo@gmail.com',
                         queryParameters: {
                           'subject': 'Support Request - Top Prompt App',
                         },
