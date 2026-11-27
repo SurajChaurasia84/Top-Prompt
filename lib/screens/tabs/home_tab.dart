@@ -13,7 +13,7 @@ class HomeTab extends StatefulWidget {
 }
 
 class _HomeTabState extends State<HomeTab> {
-  String _activeFilter = 'Trending';
+  String _activeFilter = '';
   Set<String> _favorites = {};
 
   // All loaded docs cached here; re-fetch via key
@@ -108,8 +108,8 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     super.dispose();
   }
 
-  void _handleCategoryClick(String cat, List<Map<String, dynamic>> categoryDocs) {
-    Navigator.push(
+  Future<void> _handleCategoryClick(String cat, List<Map<String, dynamic>> categoryDocs) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => CategoryPromptsScreen(
@@ -278,30 +278,40 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
         children: [
           // ── Category chips ──
           Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+            padding: const EdgeInsets.symmetric(vertical: 4.0),
             child: SizedBox(
               height: 30,
               child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
                 itemCount: cats.length,
                 itemBuilder: (context, index) {
                   final cat = cats[index];
-                  final isSelected = cat.toLowerCase() == widget.activeFilter.toLowerCase();
+                  final isSelected = widget.activeFilter.isNotEmpty &&
+                      cat.toLowerCase() == widget.activeFilter.toLowerCase();
                   return GestureDetector(
-                    onTap: () {
-                      widget.onFilterChange(cat);
+                    onTap: () async {
                       if (cat.toLowerCase() == 'trending') {
+                        widget.onFilterChange(
+                          widget.activeFilter.toLowerCase() == 'trending'
+                              ? ''
+                              : cat,
+                        );
                         return;
                       }
+                      widget.onFilterChange(cat);
                       final categoryDocs = _allDocs.where((d) {
                         final type = d['type']?.toString().toLowerCase() ?? '';
-                        final category = d['category']?.toString().toLowerCase() ?? '';
+                        final category =
+                            d['category']?.toString().toLowerCase() ?? '';
                         final target = cat.toLowerCase();
                         return type == target || category == target;
                       }).toList();
-                      _handleCategoryClick(cat, categoryDocs);
+                      await _handleCategoryClick(cat, categoryDocs);
+                      if (mounted) {
+                        widget.onFilterChange('');
+                      }
                     },
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
@@ -311,19 +321,23 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                           horizontal: 12, vertical: 4),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.primaryRed
-                            : (isDark ? AppColors.darkSurface : AppColors.lightSurface),
+                            ? (isDark ? Colors.white : const Color(0xFF18181B))
+                            : (isDark
+                                ? AppColors.darkSurface
+                                : AppColors.lightSurface),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isSelected
-                              ? AppColors.primaryRed
-                              : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+                              ? (isDark ? Colors.white : const Color(0xFF18181B))
+                              : (isDark
+                                  ? AppColors.darkBorder
+                                  : AppColors.lightBorder),
                           width: 1,
                         ),
                         boxShadow: isSelected
                             ? [
                                 BoxShadow(
-                                  color: AppColors.primaryRed.withValues(alpha: 0.25),
+                                  color: Colors.black.withValues(alpha: 0.15),
                                   blurRadius: 4,
                                   offset: const Offset(0, 1.5),
                                 ),
@@ -334,10 +348,15 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                         cat,
                         style: TextStyle(
                           color: isSelected
-                              ? Colors.white
-                              : (isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary),
+                              ? (isDark
+                                  ? const Color(0xFF111111)
+                                  : Colors.white)
+                              : (isDark
+                                  ? AppColors.darkTextPrimary
+                                  : AppColors.lightTextPrimary),
                           fontSize: 11.5,
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight:
+                              isSelected ? FontWeight.w600 : FontWeight.w500,
                         ),
                       ),
                     ),
@@ -376,11 +395,11 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 4),
                           SizedBox(
                             height: 180,
                             child: ListView.builder(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
                               scrollDirection: Axis.horizontal,
                               physics: const BouncingScrollPhysics(),
                               itemCount: trendingDocs.length,
@@ -396,7 +415,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                               },
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 6),
                         ],
                       );
                     }(),
@@ -743,7 +762,7 @@ class TrendingCard extends StatelessWidget {
       },
       child: Container(
         width: 140,
-        margin: const EdgeInsets.only(right: 12),
+        margin: const EdgeInsets.only(right: 6),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
