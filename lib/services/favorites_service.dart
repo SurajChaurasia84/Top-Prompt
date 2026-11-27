@@ -81,7 +81,7 @@ class FavoritesService {
         }
         return copy;
       }).toList();
-      await prefs.setString('cached_prompts_list', jsonEncode(serializable));
+      await prefs.setString('cached_prompts_list_v2', jsonEncode(serializable));
     } catch (e) {
       debugPrint('Error saving prompts cache: $e');
     }
@@ -91,7 +91,7 @@ class FavoritesService {
   static Future<List<Map<String, dynamic>>> loadPromptsFromLocalCache() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final String? jsonStr = prefs.getString('cached_prompts_list');
+      final String? jsonStr = prefs.getString('cached_prompts_list_v2');
       if (jsonStr != null && jsonStr.isNotEmpty) {
         final List<dynamic> decoded = jsonDecode(jsonStr);
         return decoded.map((p) => Map<String, dynamic>.from(p as Map)).toList();
