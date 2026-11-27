@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../services/prompt_data_service.dart';
 import '../services/favorites_service.dart';
 import '../services/history_service.dart';
 import 'package:external_app_launcher/external_app_launcher.dart';
 import '../constants/app_theme.dart';
+import 'how_to_use_screen.dart';
 
 class PromptViewScreen extends StatefulWidget {
   final Map<String, dynamic> data;
@@ -510,104 +510,29 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                 ),
 
                 const SizedBox(height: 12),
-                // Follow Me & How To Use Buttons Row (Shown at all times)
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          final String urlString = FavoritesService.followMeLink.trim();
-                          if (urlString.isEmpty) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Link not available'),
-                                ),
-                              );
-                            }
-                            return;
-                          }
-                          try {
-                            final Uri uri = Uri.parse(urlString);
-                            if (await canLaunchUrl(uri)) {
-                              await launchUrl(uri, mode: LaunchMode.externalApplication);
-                            } else {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Could not open follow link.'),
-                                  ),
-                                );
-                              }
-                            }
-                          } catch (e) {
-                            debugPrint("Error launching follow link: $e");
-                          }
-                        },
-                        icon: const Icon(Icons.person_add_outlined, size: 18),
-                        label: const Text(
-                          'Follow Me',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: primaryColor,
-                          side: BorderSide(color: primaryColor.withValues(alpha: 0.5)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
+                // How To Use Button
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const HowToUseScreen(),
                       ),
+                    );
+                  },
+                  icon: const Icon(Icons.help_outline_rounded, size: 18),
+                  label: const Text(
+                    'How To Use',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: primaryColor,
+                    side: BorderSide(color: primaryColor.withValues(alpha: 0.5)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          final String link = (widget.data['link'] as String?)?.trim() ?? '';
-                          final String urlString = link.isNotEmpty ? link : FavoritesService.howToUseLink.trim();
-                          if (urlString.isEmpty) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Link not available'),
-                                ),
-                              );
-                            }
-                            return;
-                          }
-                          try {
-                            final Uri uri = Uri.parse(urlString);
-                            if (await canLaunchUrl(uri)) {
-                              await launchUrl(uri, mode: LaunchMode.externalApplication);
-                            } else {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Could not open tutorial link.'),
-                                  ),
-                                );
-                              }
-                            }
-                          } catch (e) {
-                            debugPrint("Error launching how to use link: $e");
-                          }
-                        },
-                        icon: const Icon(Icons.help_outline_rounded, size: 18),
-                        label: const Text(
-                          'How To Use',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: primaryColor,
-                          side: BorderSide(color: primaryColor.withValues(alpha: 0.5)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
                 const SizedBox(height: 12),
                 // Try ChatGPT & Try Gemini Row
