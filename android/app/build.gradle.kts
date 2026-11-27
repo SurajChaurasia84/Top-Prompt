@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.top_prompt"
+    namespace = "com.aiapp.topprompt"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.top_prompt"  // TODO: change to your package name
+        applicationId = "com.aiapp.topprompt"
         minSdk = 24  
         multiDexEnabled = true
         multiDexEnabled = true
