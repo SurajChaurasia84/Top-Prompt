@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../constants/ad_constants.dart';
 import '../../constants/app_theme.dart';
 import '../../services/prompt_data_service.dart';
 import '../prompt_view_screen.dart';
 import '../../services/favorites_service.dart';
 import '../category_prompts_screen.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
@@ -98,8 +96,6 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
   List<Map<String, dynamic>> _allDocs = [];
   bool _isLoading = true;
   String? _error;
-  bool _isLoadingAd = false;
-  InterstitialAd? _interstitialAd;
 
   @override
   void initState() {
@@ -109,70 +105,20 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
 
   @override
   void dispose() {
-    _interstitialAd?.dispose();
     super.dispose();
   }
 
-  Future<void> _handleCategoryClickWithAd(String cat, List<Map<String, dynamic>> categoryDocs) async {
-    if (_isLoadingAd) return;
-
-    setState(() {
-      _isLoadingAd = true;
-    });
-
-    void navigateToCategory() {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => CategoryPromptsScreen(
-            categoryName: cat,
-            docs: categoryDocs,
-            favorites: widget.favorites,
-            onToggleFavorite: widget.onToggleFavorite,
-            onRefreshFavorites: widget.onRefreshFavorites,
-          ),
+  void _handleCategoryClick(String cat, List<Map<String, dynamic>> categoryDocs) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CategoryPromptsScreen(
+          categoryName: cat,
+          docs: categoryDocs,
+          favorites: widget.favorites,
+          onToggleFavorite: widget.onToggleFavorite,
+          onRefreshFavorites: widget.onRefreshFavorites,
         ),
-      );
-    }
-
-    InterstitialAd.load(
-      adUnitId: AdConstants.interstitialAdUnitId,
-      request: const AdRequest(),
-      adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (InterstitialAd ad) {
-          _interstitialAd = ad;
-          if (!mounted) {
-            ad.dispose();
-            return;
-          }
-          setState(() {
-            _isLoadingAd = false;
-          });
-
-          _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
-            onAdDismissedFullScreenContent: (InterstitialAd ad) {
-              ad.dispose();
-              _interstitialAd = null;
-              navigateToCategory();
-            },
-            onAdFailedToShowFullScreenContent: (InterstitialAd ad, AdError error) {
-              ad.dispose();
-              _interstitialAd = null;
-              navigateToCategory();
-            },
-          );
-
-          _interstitialAd!.show();
-        },
-        onAdFailedToLoad: (LoadAdError error) {
-          debugPrint('InterstitialAd failed to load: $error');
-          if (mounted) {
-            setState(() {
-              _isLoadingAd = false;
-            });
-            navigateToCategory();
-          }
-        },
       ),
     );
   }
@@ -325,7 +271,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
       return type != 'trending' && category != 'trending';
     }).toList();
 
-    final mainWidget = RefreshIndicator(
+    return RefreshIndicator(
       color: const Color(0xFFFF0000),
       onRefresh: _fetchAll,
       child: Column(
@@ -355,7 +301,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                         final target = cat.toLowerCase();
                         return type == target || category == target;
                       }).toList();
-                      _handleCategoryClickWithAd(cat, categoryDocs);
+                      _handleCategoryClick(cat, categoryDocs);
                     },
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
@@ -458,51 +404,6 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
           ),
         ],
       ),
-    );
-
-    return Stack(
-      children: [
-        mainWidget,
-        if (_isLoadingAd)
-          Positioned.fill(
-            child: Container(
-              color: Colors.black54,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1C1C1C) : Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.25),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF0000)),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Loading Ad...',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : Colors.black87,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
 }
