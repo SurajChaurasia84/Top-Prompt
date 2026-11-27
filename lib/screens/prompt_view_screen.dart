@@ -5,7 +5,6 @@ import '../services/favorites_service.dart';
 import '../services/history_service.dart';
 import 'package:external_app_launcher/external_app_launcher.dart';
 import '../constants/app_theme.dart';
-import 'how_to_use_screen.dart';
 
 class PromptViewScreen extends StatefulWidget {
   final Map<String, dynamic> data;
@@ -25,6 +24,7 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
   bool _isFavorite = false;
   bool _isGenerating = false;
   bool _showPrompt = false;
+  bool _isCopied = false;
   late AnimationController _typewriterController;
   String _currentTypedText = "";
 
@@ -258,6 +258,12 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     await Clipboard.setData(ClipboardData(text: prompt));
     await HistoryService.saveToHistory(prompt, imageUrl: imageUrl);
     if (mounted) {
+      setState(() => _isCopied = true);
+      Future.delayed(const Duration(seconds: 2), () {
+        if (mounted) {
+          setState(() => _isCopied = false);
+        }
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Prompt copied to clipboard!'),
@@ -290,7 +296,6 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = Theme.of(context).primaryColor;
 
     final title = (widget.data['title'] as String?)?.trim() ?? 'Untitled';
     final imageUrl = (widget.data['imageUrl'] as String?)?.trim() ?? '';
@@ -298,100 +303,119 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     return Scaffold(
       backgroundColor:
           isDark ? AppColors.darkBackground : AppColors.lightBackground,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
-        actions: [
-          // Favorite
-          IconButton(
-            icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              transitionBuilder: (child, anim) =>
-                  ScaleTransition(scale: anim, child: child),
-              child: Icon(
-                _isFavorite ? Icons.favorite : Icons.favorite_border,
-                key: ValueKey(_isFavorite),
-                color: _isFavorite ? Colors.red : null,
-              ),
-            ),
-            onPressed: _toggleFavorite,
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                // ── Image ──
-                if (imageUrl.isNotEmpty) ...[
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ImagePreviewScreen(
-                            imageUrl: imageUrl,
-                            title: title,
-                          ),
-                        ),
-                      );
-                    },
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(24),
-                      child: Image.network(
-                        imageUrl,
-                        width: double.infinity,
-                        fit: BoxFit.fitWidth,
-                        loadingBuilder: (ctx, child, progress) {
-                          if (progress == null) return child;
-                          return Container(
-                            color: isDark
-                                ? const Color(0xFF2A2A2A)
-                                : Colors.grey[200],
-                            padding: const EdgeInsets.symmetric(vertical: 40),
-                            child: const Center(
-                              child: CircularProgressIndicator(
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                    Color(0xFFFF0000)),
+      body: Stack(
+        children: [
+          SafeArea(
+            top: true,
+            bottom: false,
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // ── Image ──
+                  if (imageUrl.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                      child: GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ImagePreviewScreen(
+                                imageUrl: imageUrl,
+                                title: title,
                               ),
                             ),
                           );
                         },
-                        errorBuilder: (ctx, err, st) => Container(
-                          color: isDark
-                              ? const Color(0xFF2A2A2A)
-                              : Colors.grey[200],
-                          padding: const EdgeInsets.symmetric(vertical: 40),
-                          child: const Center(
-                            child: Icon(Icons.broken_image_outlined,
-                                size: 48, color: Colors.grey),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: Image.network(
+                            imageUrl,
+                            width: double.infinity,
+                            fit: BoxFit.fitWidth,
+                            loadingBuilder: (ctx, child, progress) {
+                              if (progress == null) return child;
+                              return Container(
+                                color: isDark
+                                    ? const Color(0xFF2A2A2A)
+                                    : Colors.grey[200],
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 40),
+                                child: const Center(
+                                  child: CircularProgressIndicator(
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                        Color(0xFFFF0000)),
+                                  ),
+                                ),
+                              );
+                            },
+                            errorBuilder: (ctx, err, st) => Container(
+                              color: isDark
+                                  ? const Color(0xFF2A2A2A)
+                                  : Colors.grey[200],
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 40),
+                              child: const Center(
+                                child: Icon(Icons.broken_image_outlined,
+                                    size: 48, color: Colors.grey),
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
+                  ] else ...[
+                    const SizedBox(height: 52),
+                  ],
+
+                  // ── Title & Like / Favorite Row under Image ──
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 8, 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              color:
+                                  isDark ? Colors.white : const Color(0xFF1E1E1E),
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          icon: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 250),
+                            transitionBuilder: (child, anim) =>
+                                ScaleTransition(scale: anim, child: child),
+                            child: Icon(
+                              _isFavorite ? Icons.favorite : Icons.favorite_border,
+                              key: ValueKey(_isFavorite),
+                              color: _isFavorite
+                                  ? Colors.red
+                                  : (isDark ? Colors.white70 : Colors.black87),
+                              size: 24,
+                            ),
+                          ),
+                          onPressed: _toggleFavorite,
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 24),
-                ],
+
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
 
                 // ── Generate & Prompt Container Switcher ──
                 AnimatedSwitcher(
@@ -419,7 +443,9 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                               ),
                               child: Center(
                                 child: CircularProgressIndicator(
-                                  valueColor: AlwaysStoppedAnimation<Color>(primaryColor),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    isDark ? Colors.white : const Color(0xFF18181B),
+                                  ),
                                 ),
                               ),
                             ),
@@ -464,21 +490,46 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 10),
                                 // Copy Prompt Button
                                 ElevatedButton.icon(
                                   onPressed: () => _handleCopyPrompt(imageUrl),
-                                  icon: const Icon(Icons.copy_rounded, size: 20),
-                                  label: const Text(
-                                    'Copy Prompt',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                  icon: Icon(
+                                    _isCopied
+                                        ? Icons.check_circle_rounded
+                                        : Icons.copy_rounded,
+                                    size: 18,
+                                    color: _isCopied
+                                        ? const Color(0xFF10A37F)
+                                        : (isDark ? const Color(0xFF111111) : Colors.white),
+                                  ),
+                                  label: Text(
+                                    _isCopied ? 'Copied to Clipboard' : 'Copy Prompt',
+                                    style: TextStyle(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: _isCopied
+                                          ? const Color(0xFF10A37F)
+                                          : (isDark ? const Color(0xFF111111) : Colors.white),
+                                    ),
                                   ),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: primaryColor,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    backgroundColor: _isCopied
+                                        ? (isDark
+                                            ? const Color(0xFF10281E)
+                                            : const Color(0xFFE8F5E9))
+                                        : (isDark
+                                            ? Colors.white
+                                            : const Color(0xFF18181B)),
+                                    padding: const EdgeInsets.symmetric(vertical: 13),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16),
+                                      side: _isCopied
+                                          ? BorderSide(
+                                              color: const Color(0xFF10A37F)
+                                                  .withValues(alpha: 0.5),
+                                            )
+                                          : BorderSide.none,
                                     ),
                                     elevation: 0,
                                   ),
@@ -489,96 +540,119 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                               key: const ValueKey('generate_button_container'),
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                ElevatedButton(
+                                ElevatedButton.icon(
                                   onPressed: _generatePrompt,
+                                  icon: Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 18,
+                                    color: isDark
+                                        ? const Color(0xFF111111)
+                                        : Colors.white,
+                                  ),
+                                  label: Text(
+                                    'Generate Prompt',
+                                    style: TextStyle(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark
+                                          ? const Color(0xFF111111)
+                                          : Colors.white,
+                                    ),
+                                  ),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: primaryColor,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    backgroundColor: isDark
+                                        ? Colors.white
+                                        : const Color(0xFF18181B),
+                                    padding: const EdgeInsets.symmetric(vertical: 13),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                     elevation: 0,
                                   ),
-                                  child: const Text(
-                                    'Generate Prompt',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                                  ),
                                 ),
                               ],
                             ),
-                ),
-
-                const SizedBox(height: 12),
-                // How To Use Button
-                OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const HowToUseScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.help_outline_rounded, size: 18),
-                  label: const Text(
-                    'How To Use',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: primaryColor,
-                    side: BorderSide(color: primaryColor.withValues(alpha: 0.5)),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
                 ),
                 const SizedBox(height: 12),
                 // Try ChatGPT & Try Gemini Row
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
+                      child: TextButton.icon(
                         onPressed: () => _launchAppDirect(
                           androidPackage: 'com.openai.chatgpt',
                           iosUrlScheme: 'chatgpt://',
                           appName: 'ChatGPT',
                           imageUrl: imageUrl,
                         ),
-                        label: const Text(
-                          'Try ChatGPT',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        icon: Image.asset(
+                          'assets/chatgpt.png',
+                          width: 16,
+                          height: 16,
+                          color: const Color(0xFF10A37F),
                         ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: primaryColor,
-                          side: BorderSide(color: primaryColor.withValues(alpha: 0.5)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        label: Text(
+                          'Try ChatGPT',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.9)
+                                : const Color(0xFF2D3139),
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          backgroundColor: isDark
+                              ? const Color(0xFF1E1E22)
+                              : const Color(0xFFF2F4F7),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.08)
+                                  : Colors.black.withValues(alpha: 0.06),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: OutlinedButton.icon(
+                      child: TextButton.icon(
                         onPressed: () => _launchAppDirect(
                           androidPackage: 'com.google.android.apps.bard',
                           iosUrlScheme: 'googlegemini://',
                           appName: 'Gemini',
                           imageUrl: imageUrl,
                         ),
-                        label: const Text(
-                          'Try Gemini',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        icon: Image.asset(
+                          'assets/gemini.png',
+                          width: 16,
+                          height: 16,
                         ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: primaryColor,
-                          side: BorderSide(color: primaryColor.withValues(alpha: 0.5)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        label: Text(
+                          'Try Gemini',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.9)
+                                : const Color(0xFF2D3139),
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          backgroundColor: isDark
+                              ? const Color(0xFF1E1E22)
+                              : const Color(0xFFF2F4F7),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.08)
+                                  : Colors.black.withValues(alpha: 0.06),
+                            ),
                           ),
                         ),
                       ),
@@ -661,6 +735,44 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
       ),
     ),
   ),
+  // ── Fixed Floating Circular Back Button ──
+  Positioned(
+    top: MediaQuery.of(context).padding.top + 10,
+    left: 12,
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(28),
+        onTap: () => Navigator.pop(context),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.48),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.25),
+              width: 0.8,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.25),
+                blurRadius: 8,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.arrow_back,
+            color: Colors.white,
+            size: 24,
+          ),
+        ),
+      ),
+    ),
+  ),
+],
+),
     );
   }
 }
