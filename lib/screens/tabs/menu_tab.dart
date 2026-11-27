@@ -222,7 +222,7 @@ class MenuTab extends StatelessWidget {
                     icon: Icons.privacy_tip_outlined,
                     title: 'Privacy Policy',
                     onTap: () async {
-                      final Uri url = Uri.parse('https://surajchaurasia84.github.io/Top-Prompt/');
+                      final Uri url = Uri.parse('https://docs.google.com/document/d/10M68PvuNn12f2crOH9OEgT_k3uus5n7-9_vVwDN-Swc');
                       try {
                         if (await canLaunchUrl(url)) {
                           await launchUrl(url, mode: LaunchMode.externalApplication);
