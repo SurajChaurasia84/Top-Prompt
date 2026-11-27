@@ -1,5 +1,5 @@
 name: top_prompt
-description: "AI photo-editing prompts for popular AI tools."
+description: "AI Image Prompt."
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -26,9 +26,6 @@ dependencies:
 
   # Share & clipboard
   share_plus: ^10.0.2
-
-  # Ads
-  google_mobile_ads: ^5.1.0
 
   # Utilities
   url_launcher: ^6.3.0
