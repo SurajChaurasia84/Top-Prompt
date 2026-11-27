@@ -5,9 +5,7 @@ import '../services/prompt_data_service.dart';
 import '../services/favorites_service.dart';
 import '../services/history_service.dart';
 import 'package:external_app_launcher/external_app_launcher.dart';
-import '../constants/ad_constants.dart';
 import '../constants/app_theme.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 class PromptViewScreen extends StatefulWidget {
   final Map<String, dynamic> data;
@@ -27,10 +25,6 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
   bool _isFavorite = false;
   bool _isGenerating = false;
   bool _showPrompt = false;
-  bool _isLoadingAd = false;
-  InterstitialAd? _interstitialAd;
-  BannerAd? _bannerAd;
-  bool _isBannerAdLoaded = false;
   late AnimationController _typewriterController;
   String _currentTypedText = "";
 
@@ -53,32 +47,12 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     _typewriterController = AnimationController(
       vsync: this,
     );
-    _bannerAd = BannerAd(
-      adUnitId: AdConstants.bannerAdUnitId,
-      request: const AdRequest(),
-      size: AdSize.banner,
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          if (mounted) {
-            setState(() {
-              _isBannerAdLoaded = true;
-            });
-          }
-        },
-        onAdFailedToLoad: (ad, err) {
-          debugPrint('PromptViewScreen BannerAd failed to load: $err');
-          ad.dispose();
-        },
-      ),
-    )..load();
   }
 
   @override
   void dispose() {
     FavoritesService.favoritesNotifier.removeListener(_onFavoritesChanged);
     _typewriterController.dispose();
-    _interstitialAd?.dispose();
-    _bannerAd?.dispose();
     super.dispose();
   }
 
@@ -279,152 +253,37 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     }
   }
 
-  Future<void> _handleCopyPromptWithAd(String imageUrl) async {
-    if (_isLoadingAd) return;
-
-    setState(() {
-      _isLoadingAd = true;
-    });
-
+  Future<void> _handleCopyPrompt(String imageUrl) async {
     final prompt = widget.data['prompt'] as String? ?? '';
-
-    void executeCopyAction() async {
-      await Clipboard.setData(ClipboardData(text: prompt));
-      await HistoryService.saveToHistory(prompt, imageUrl: imageUrl);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Prompt copied to clipboard!'),
-            duration: const Duration(seconds: 1),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+    await Clipboard.setData(ClipboardData(text: prompt));
+    await HistoryService.saveToHistory(prompt, imageUrl: imageUrl);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Prompt copied to clipboard!'),
+          duration: const Duration(seconds: 1),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
           ),
-        );
-      }
+        ),
+      );
     }
-
-    InterstitialAd.load(
-      adUnitId: AdConstants.interstitialAdUnitId,
-      request: const AdRequest(),
-      adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (InterstitialAd ad) {
-          _interstitialAd = ad;
-          if (!mounted) {
-            ad.dispose();
-            return;
-          }
-          setState(() {
-            _isLoadingAd = false;
-          });
-
-          _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
-            onAdDismissedFullScreenContent: (InterstitialAd ad) {
-              ad.dispose();
-              _interstitialAd = null;
-              executeCopyAction();
-            },
-            onAdFailedToShowFullScreenContent: (InterstitialAd ad, AdError error) {
-              ad.dispose();
-              _interstitialAd = null;
-              executeCopyAction();
-            },
-          );
-
-          _interstitialAd!.show();
-        },
-        onAdFailedToLoad: (LoadAdError error) {
-          debugPrint('InterstitialAd failed to load: $error');
-          if (mounted) {
-            setState(() {
-              _isLoadingAd = false;
-            });
-            executeCopyAction();
-          }
-        },
-      ),
-    );
   }
 
-  Future<void> _launchAppWithAd({
+  Future<void> _launchAppDirect({
     required String androidPackage,
     required String iosUrlScheme,
     required String appName,
     required String imageUrl,
   }) async {
     final prompt = widget.data['prompt'] as String? ?? '';
-    // Prefill prompt by copying to clipboard
     await Clipboard.setData(ClipboardData(text: prompt));
     await HistoryService.saveToHistory(prompt, imageUrl: imageUrl);
-
-    if (_showPrompt) {
-      // Direct open if generated
-      await _launchApp(
-        androidPackage: androidPackage,
-        iosUrlScheme: iosUrlScheme,
-        appName: appName,
-      );
-      return;
-    }
-
-    if (_isLoadingAd) return;
-
-    setState(() {
-      _isLoadingAd = true;
-    });
-
-    InterstitialAd.load(
-      adUnitId: AdConstants.interstitialAdUnitId,
-      request: const AdRequest(),
-      adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (InterstitialAd ad) {
-          _interstitialAd = ad;
-          if (!mounted) {
-            ad.dispose();
-            return;
-          }
-          setState(() {
-            _isLoadingAd = false;
-          });
-
-          _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
-            onAdDismissedFullScreenContent: (InterstitialAd ad) async {
-              ad.dispose();
-              _interstitialAd = null;
-              await _launchApp(
-                androidPackage: androidPackage,
-                iosUrlScheme: iosUrlScheme,
-                appName: appName,
-              );
-            },
-            onAdFailedToShowFullScreenContent: (InterstitialAd ad, AdError error) async {
-              ad.dispose();
-              _interstitialAd = null;
-              await _launchApp(
-                androidPackage: androidPackage,
-                iosUrlScheme: iosUrlScheme,
-                appName: appName,
-              );
-            },
-          );
-
-          _interstitialAd!.show();
-        },
-        onAdFailedToLoad: (LoadAdError error) async {
-          debugPrint('InterstitialAd failed to load: $error');
-          if (mounted) {
-            setState(() {
-              _isLoadingAd = false;
-            });
-            await _launchApp(
-              androidPackage: androidPackage,
-              iosUrlScheme: iosUrlScheme,
-              appName: appName,
-            );
-          }
-        },
-      ),
+    await _launchApp(
+      androidPackage: androidPackage,
+      iosUrlScheme: iosUrlScheme,
+      appName: appName,
     );
   }
 
@@ -471,9 +330,7 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
           const SizedBox(width: 8),
         ],
       ),
-      body: Stack(
-        children: [
-          SafeArea(
+      body: SafeArea(
         top: false,
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -610,7 +467,7 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                                 const SizedBox(height: 16),
                                 // Copy Prompt Button
                                 ElevatedButton.icon(
-                                  onPressed: () => _handleCopyPromptWithAd(imageUrl),
+                                  onPressed: () => _handleCopyPrompt(imageUrl),
                                   icon: const Icon(Icons.copy_rounded, size: 20),
                                   label: const Text(
                                     'Copy Prompt',
@@ -758,7 +615,7 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => _launchAppWithAd(
+                        onPressed: () => _launchAppDirect(
                           androidPackage: 'com.openai.chatgpt',
                           iosUrlScheme: 'chatgpt://',
                           appName: 'ChatGPT',
@@ -781,7 +638,7 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                     const SizedBox(width: 12),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => _launchAppWithAd(
+                        onPressed: () => _launchAppDirect(
                           androidPackage: 'com.google.android.apps.bard',
                           iosUrlScheme: 'googlegemini://',
                           appName: 'Gemini',
@@ -879,56 +736,6 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
       ),
     ),
   ),
-      if (_isLoadingAd)
-            Positioned.fill(
-              child: Container(
-                color: Colors.black54,
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1C1C1C) : Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.25),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(primaryColor),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Loading Ad...',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : Colors.black87,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-      bottomNavigationBar: _isBannerAdLoaded && _bannerAd != null
-          ? Container(
-              alignment: Alignment.center,
-              width: _bannerAd!.size.width.toDouble(),
-              height: _bannerAd!.size.height.toDouble(),
-              color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-              child: AdWidget(ad: _bannerAd!),
-            )
-          : null,
     );
   }
 }
