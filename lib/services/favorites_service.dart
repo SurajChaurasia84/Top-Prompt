@@ -35,7 +35,7 @@ class FavoritesService {
   }
 
   /// Get the user's favorite IDs.
-  static Future<Set<String>> getFavorites({bool fetchFromFirestore = false}) async {
+  static Future<Set<String>> getFavorites() async {
     final prefs = await SharedPreferences.getInstance();
     final list = prefs.getStringList(_key) ?? [];
     final set = list.toSet();
@@ -74,14 +74,7 @@ class FavoritesService {
   static Future<void> savePromptsToLocalCache(List<Map<String, dynamic>> prompts) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final List<Map<String, dynamic>> serializable = prompts.map((p) {
-        final Map<String, dynamic> copy = Map<String, dynamic>.from(p);
-        if (copy['createdAt'] is DateTime) {
-          copy['createdAt'] = (copy['createdAt'] as DateTime).millisecondsSinceEpoch;
-        }
-        return copy;
-      }).toList();
-      await prefs.setString('cached_prompts_list_v2', jsonEncode(serializable));
+      await prefs.setString('cached_prompts_list_v2', jsonEncode(prompts));
     } catch (e) {
       debugPrint('Error saving prompts cache: $e');
     }
@@ -100,34 +93,5 @@ class FavoritesService {
       debugPrint('Error loading prompts cache: $e');
     }
     return [];
-  }
-
-  static String followMeLink = 'https://instagram.com';
-  static String howToUseLink = 'https://surajchaurasia84.github.io/Top-Prompt/';
-
-  /// Load follow me and how to use links from local cache
-  static Future<void> loadAppLinks() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      followMeLink = prefs.getString('link_follow_me') ?? followMeLink;
-      howToUseLink = prefs.getString('link_how_to_use') ?? howToUseLink;
-    } catch (e) {
-      debugPrint('Error loading app links: $e');
-    }
-  }
-
-  // ── Instance methods for backward compatibility ────────────────────────────
-  Future<Set<int>> loadFavorites() async {
-    final prefs = await SharedPreferences.getInstance();
-    final ids = prefs.getStringList(_key) ?? [];
-    return ids.map((id) => int.tryParse(id) ?? 0).where((id) => id != 0).toSet();
-  }
-
-  Future<void> saveFavorites(Set<int> ids) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-      _key,
-      ids.map((id) => id.toString()).toList(),
-    );
   }
 }
