@@ -158,6 +158,10 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
   /// On pull-to-refresh:
   /// Check remote version or force fetch, and always shuffle so content feels fresh
   Future<void> _onRefresh() async {
+    setState(() {
+      _isLoading = true;
+    });
+
     try {
       final List<Map<String, dynamic>> all = await PromptDataService.fetchAllPrompts();
       final freshList = all.isNotEmpty ? all : _allDocs;
@@ -168,14 +172,19 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
         await FavoritesService.savePromptsToLocalCache(freshList);
         setState(() {
           _allDocs = List.from(freshList);
+          _isLoading = false;
           _error = null;
         });
       }
     } catch (e) {
-      // If network fails during pull-to-refresh, still shuffle existing docs for fresh feel
       if (_allDocs.isNotEmpty && mounted) {
         setState(() {
           _allDocs.shuffle();
+          _isLoading = false;
+        });
+      } else if (mounted) {
+        setState(() {
+          _isLoading = false;
         });
       }
     }
@@ -192,17 +201,14 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     if (_error != null || _allDocs.isEmpty) {
       return FallbackScreen(
         onRetry: _loadInitialPrompts,
-        customMessage: _error != null && _error!.isNotEmpty
-            ? "We couldn't connect to the prompt servers right now. Please tap retry to reconnect."
-            : "We are currently curating and stocking up fresh AI prompts. Please pull down to refresh or check back shortly.",
       );
     }
 
     // Build category chip list
     final Set<String> categorySet = {'Trending'};
     for (final doc in _allDocs) {
-      final type = doc['type'] as String?;
-      if (type != null && type.isNotEmpty) categorySet.add(type);
+      final category = doc['category'] as String?;
+      if (category != null && category.isNotEmpty) categorySet.add(category);
     }
     final cats = categorySet.toList();
     cats.remove('Trending');
@@ -232,21 +238,10 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                       cat.toLowerCase() == widget.activeFilter.toLowerCase();
                   return GestureDetector(
                     onTap: () async {
-                      if (cat.toLowerCase() == 'trending') {
-                        widget.onFilterChange(
-                          widget.activeFilter.toLowerCase() == 'trending'
-                              ? ''
-                              : cat,
-                        );
-                        return;
-                      }
                       widget.onFilterChange(cat);
                       final categoryDocs = _allDocs.where((d) {
-                        final type = d['type']?.toString().toLowerCase() ?? '';
-                        final category =
-                            d['category']?.toString().toLowerCase() ?? '';
-                        final target = cat.toLowerCase();
-                        return type == target || category == target;
+                        final category = d['category']?.toString().toLowerCase() ?? '';
+                        return category == cat.toLowerCase();
                       }).toList();
                       await _handleCategoryClick(cat, categoryDocs);
                       if (mounted) {
@@ -325,9 +320,8 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                     onRefreshFavorites: widget.onRefreshFavorites,
                     header: () {
                       final trendingDocs = _allDocs.where((doc) {
-                        final type = doc['type']?.toString().toLowerCase() ?? '';
                         final category = doc['category']?.toString().toLowerCase() ?? '';
-                        return type == 'trending' || category == 'trending';
+                        return category == 'trending';
                       }).toList();
 
                       if (trendingDocs.isEmpty) return null;
@@ -497,19 +491,7 @@ class _PinterestGridState extends State<PinterestGrid> {
           const SliverPadding(
             padding: EdgeInsets.fromLTRB(0, 0, 0, 100),
             sliver: SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 24.0),
-                child: Center(
-                  child: SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.0,
-                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF0000)),
-                    ),
-                  ),
-                ),
-              ),
+              child: SizedBox(height: 20),
             ),
           )
         else
@@ -587,21 +569,10 @@ class PromptCard extends StatelessWidget {
                 loadingBuilder: (ctx, child, progress) {
                   if (progress == null) return child;
                   return Container(
+                    height: 180,
                     color: isDark
-                        ? const Color(0xFF2A2A2A)
-                        : Colors.grey[100],
-                    padding: const EdgeInsets.symmetric(vertical: 30),
-                    child: const Center(
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 1.5,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                              Color(0xFFFF0000)),
-                        ),
-                      ),
-                    ),
+                        ? const Color(0xFF27272A)
+                        : const Color(0xFFE4E4E7),
                   );
                 },
                 errorBuilder: (ctx, err, st) => Container(
@@ -726,17 +697,9 @@ class TrendingCard extends StatelessWidget {
                         loadingBuilder: (ctx, child, progress) {
                           if (progress == null) return child;
                           return Container(
-                            color: isDark ? AppColors.darkSurface : Colors.grey[200],
-                            child: const Center(
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF0000)),
-                                ),
-                              ),
-                            ),
+                            color: isDark
+                                ? const Color(0xFF27272A)
+                                : const Color(0xFFE4E4E7),
                           );
                         },
                         errorBuilder: (ctx, err, st) => Container(
