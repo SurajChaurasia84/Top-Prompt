@@ -75,9 +75,7 @@ class FavoritesService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('cached_prompts_list_v2', jsonEncode(prompts));
-    } catch (e) {
-      debugPrint('Error saving prompts cache: $e');
-    }
+    } catch (_) {}
   }
 
   /// Load prompts from persistent local cache
@@ -89,9 +87,7 @@ class FavoritesService {
         final List<dynamic> decoded = jsonDecode(jsonStr);
         return decoded.map((p) => Map<String, dynamic>.from(p as Map)).toList();
       }
-    } catch (e) {
-      debugPrint('Error loading prompts cache: $e');
-    }
+    } catch (_) {}
     return [];
   }
 }
