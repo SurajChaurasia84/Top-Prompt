@@ -87,7 +87,7 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     setState(() => _isLoadingSuggestions = true);
 
     try {
-      final currentType = widget.data['type'] as String? ?? widget.data['category'] as String? ?? '';
+      final currentCategory = (widget.data['category'] as String?)?.trim().toLowerCase() ?? '';
       final all = FavoritesService.getCachedPrompts().isNotEmpty
           ? FavoritesService.getCachedPrompts()
           : await PromptDataService.fetchAllPrompts();
@@ -95,22 +95,14 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
       final List<Map<String, dynamic>> suggestions = [];
       for (final doc in all) {
         if (doc['docId'] == widget.docId) continue;
-        final docType = (doc['type'] ?? doc['category'] ?? '').toString().toLowerCase();
-        if (currentType.isEmpty || docType == currentType.toLowerCase()) {
+        final docCat = (doc['category'] ?? '').toString().toLowerCase();
+        if (currentCategory.isEmpty || docCat == currentCategory) {
           suggestions.add(doc);
         }
       }
 
-      if (suggestions.isEmpty) {
-        suggestions.addAll(all.where((d) => d['docId'] != widget.docId).take(6));
-      }
-
-      // Sort newest first
-      suggestions.sort((a, b) {
-        final aTime = a['createdAt'] is int ? a['createdAt'] as int : 0;
-        final bTime = b['createdAt'] is int ? b['createdAt'] as int : 0;
-        return bTime.compareTo(aTime);
-      });
+      // Shuffle so suggestions feel fresh
+      suggestions.shuffle();
 
       if (mounted) {
         FavoritesService.cachePrompts(suggestions);
@@ -293,6 +285,60 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     );
   }
 
+  int _currentSuggestionIndex = 0;
+
+  void _openNextSimilarPrompt() {
+    if (_suggestedPrompts.isEmpty) return;
+    final nextDoc = _suggestedPrompts[_currentSuggestionIndex % _suggestedPrompts.length];
+    _currentSuggestionIndex++;
+
+    final nextDocId = nextDoc['docId'] as String;
+    final nextData = Map<String, dynamic>.from(nextDoc)
+      ..remove('docId');
+
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            PromptViewScreen(data: nextData, docId: nextDocId),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          const begin = Offset(1.0, 0.0);
+          const end = Offset.zero;
+          const curve = Curves.easeInOutCubic;
+          final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+          return SlideTransition(position: animation.drive(tween), child: child);
+        },
+        transitionDuration: const Duration(milliseconds: 300),
+      ),
+    );
+  }
+
+  void _openPreviousSimilarPrompt() {
+    if (_suggestedPrompts.isEmpty) return;
+    _currentSuggestionIndex = (_currentSuggestionIndex - 1 + _suggestedPrompts.length) % _suggestedPrompts.length;
+    final prevDoc = _suggestedPrompts[_currentSuggestionIndex];
+
+    final prevDocId = prevDoc['docId'] as String;
+    final prevData = Map<String, dynamic>.from(prevDoc)
+      ..remove('docId');
+
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            PromptViewScreen(data: prevData, docId: prevDocId),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          const begin = Offset(-1.0, 0.0);
+          const end = Offset.zero;
+          const curve = Curves.easeInOutCubic;
+          final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+          return SlideTransition(position: animation.drive(tween), child: child);
+        },
+        transitionDuration: const Duration(milliseconds: 300),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -303,16 +349,27 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     return Scaffold(
       backgroundColor:
           isDark ? AppColors.darkBackground : AppColors.lightBackground,
-      body: Stack(
-        children: [
-          SafeArea(
-            top: true,
-            bottom: false,
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+      body: GestureDetector(
+        onHorizontalDragEnd: (details) {
+          // Swipe left (negative velocity) -> open next similar prompt
+          if (details.primaryVelocity != null && details.primaryVelocity! < -300) {
+            _openNextSimilarPrompt();
+          }
+          // Swipe right (positive velocity) -> open previous similar prompt
+          else if (details.primaryVelocity != null && details.primaryVelocity! > 300) {
+            _openPreviousSimilarPrompt();
+          }
+        },
+        child: Stack(
+          children: [
+            SafeArea(
+              top: true,
+              bottom: false,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                   // ── Image ──
                   if (imageUrl.isNotEmpty) ...[
                     Padding(
@@ -343,10 +400,11 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                                     : Colors.grey[200],
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 40),
-                                child: const Center(
+                                child: Center(
                                   child: CircularProgressIndicator(
                                     valueColor: AlwaysStoppedAnimation<Color>(
-                                        Color(0xFFFF0000)),
+                                      isDark ? Colors.white : const Color(0xFF18181B),
+                                    ),
                                   ),
                                 ),
                               );
@@ -676,11 +734,13 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: _isLoadingSuggestions
-                ? const Center(
+                ? Center(
                     child: Padding(
-                      padding: EdgeInsets.all(24.0),
+                      padding: const EdgeInsets.all(24.0),
                       child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF0000)),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          isDark ? Colors.white : const Color(0xFF18181B),
+                        ),
                       ),
                     ),
                   )
@@ -772,7 +832,8 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     ),
   ),
 ],
-),
+        ),
+      ),
     );
   }
 }
@@ -813,7 +874,7 @@ class _BlinkingCursorState extends State<_BlinkingCursor> with SingleTickerProvi
           child: Container(
             width: 2,
             height: 14,
-            color: widget.isDark ? Colors.redAccent : Colors.red,
+            color: widget.isDark ? Colors.white : const Color(0xFF18181B),
           ),
         );
       },
@@ -840,7 +901,6 @@ class _SuggestionCard extends StatelessWidget {
     final docId = doc['docId'] as String;
     final imageUrl = (doc['imageUrl'] as String?)?.trim() ?? '';
 
-    // Build data map without the 'docId'/'category' helper fields
     final data = Map<String, dynamic>.from(doc)
       ..remove('docId')
       ..remove('category');
@@ -871,7 +931,6 @@ class _SuggestionCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
-            // ── Image ──
             if (imageUrl.isNotEmpty)
               Image.network(
                 imageUrl,
@@ -884,14 +943,15 @@ class _SuggestionCard extends StatelessWidget {
                         ? const Color(0xFF2A2A2A)
                         : Colors.grey[100],
                     padding: const EdgeInsets.symmetric(vertical: 30),
-                    child: const Center(
+                    child: Center(
                       child: SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 1.5,
                           valueColor: AlwaysStoppedAnimation<Color>(
-                              Color(0xFFFF0000)),
+                            isDark ? Colors.white : const Color(0xFF18181B),
+                          ),
                         ),
                       ),
                     ),
@@ -919,8 +979,6 @@ class _SuggestionCard extends StatelessWidget {
                       color: Colors.grey, size: 28),
                 ),
               ),
-
-            // ── Heart Overlay in Top Corner ──
             Positioned(
               top: 8,
               right: 8,
@@ -970,13 +1028,17 @@ class ImagePreviewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
+      extendBodyBehindAppBar: true,
       body: Stack(
+        fit: StackFit.expand,
         children: [
-          // Pinch-to-zoom interactive viewer
-          Center(
-            child: InteractiveViewer(
-              minScale: 0.5,
-              maxScale: 4.0,
+          InteractiveViewer(
+            clipBehavior: Clip.none,
+            minScale: 1.0,
+            maxScale: 5.0,
+            panEnabled: true,
+            scaleEnabled: true,
+            child: SizedBox.expand(
               child: Image.network(
                 imageUrl,
                 fit: BoxFit.contain,
@@ -998,18 +1060,25 @@ class ImagePreviewScreen extends StatelessWidget {
               ),
             ),
           ),
-          // Top bar overlay with close icon and title
           Positioned(
             top: MediaQuery.of(context).padding.top + 10,
-            left: 10,
-            right: 10,
+            left: 12,
+            right: 12,
             child: Row(
               children: [
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white, size: 28),
-                  onPressed: () => Navigator.pop(context),
+                Material(
+                  color: Colors.black.withValues(alpha: 0.5),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(24),
+                    onTap: () => Navigator.pop(context),
+                    child: const Padding(
+                      padding: EdgeInsets.all(8.0),
+                      child: Icon(Icons.close, color: Colors.white, size: 24),
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     title,
@@ -1017,6 +1086,12 @@ class ImagePreviewScreen extends StatelessWidget {
                       color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black87,
+                          blurRadius: 8,
+                        ),
+                      ],
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
