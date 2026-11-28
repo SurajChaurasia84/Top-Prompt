@@ -1,6 +1,5 @@
 // lib/services/prompt_data_service.dart
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,9 +45,7 @@ class PromptDataService {
           final verData = jsonDecode(verRes.body) as Map<String, dynamic>;
           remoteVersion = verData['version'] as int? ?? 1;
         }
-      } catch (e) {
-        debugPrint('Version check network error: $e');
-      }
+      } catch (_) {}
 
       // If remote version is newer, or local cache is empty: download fresh prompts
       final shouldDownloadNew =
@@ -64,8 +61,7 @@ class PromptDataService {
 
       // Otherwise return existing local prompts
       return localPrompts;
-    } catch (e) {
-      debugPrint('Error loading prompts: $e');
+    } catch (_) {
       return [];
     }
   }
@@ -100,9 +96,7 @@ class PromptDataService {
           return list;
         }
       }
-    } catch (e) {
-      debugPrint('Error in _fetchRemotePrompts: $e');
-    }
+    } catch (_) {}
     return [];
   }
 
