@@ -1,18 +1,16 @@
 // lib/screens/fallback_screen.dart
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class FallbackScreen extends StatefulWidget {
   final Future<void> Function() onRetry;
   final String? title;
-  final String? customMessage;
-  final String? badgeText;
 
   const FallbackScreen({
     super.key,
     required this.onRetry,
     this.title,
-    this.customMessage,
-    this.badgeText,
   });
 
   @override
@@ -44,6 +42,37 @@ class _FallbackScreenState extends State<FallbackScreen>
     super.dispose();
   }
 
+  Future<void> _contactSupport(BuildContext context) async {
+    final Uri emailLaunchUri = Uri(
+      scheme: 'mailto',
+      path: 'topprompt.app@gmail.com',
+      queryParameters: {
+        'subject': 'Support & Feedback - Top Prompt',
+      },
+    );
+    try {
+      if (await canLaunchUrl(emailLaunchUri)) {
+        await launchUrl(emailLaunchUri);
+      } else {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not open email client.'),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _handleRetry() async {
     if (_isRetrying) return;
     setState(() => _isRetrying = true);
@@ -61,9 +90,6 @@ class _FallbackScreenState extends State<FallbackScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final title = widget.title ?? "We'll Be Right Back!";
-    final message = widget.customMessage ??
-        "Our prompt servers are currently resting or getting updated with fresh AI templates. Please check back shortly.";
-    final badge = widget.badgeText ?? "SERVICES TEMPORARILY PAUSED";
 
     return RefreshIndicator(
       color: isDark ? Colors.white : const Color(0xFF18181B),
@@ -84,48 +110,7 @@ class _FallbackScreenState extends State<FallbackScreen>
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const SizedBox(height: 40),
-
-                    // ── Blinkit / Zepto Style Status Badge ──
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF261D15)
-                            : const Color(0xFFFFF7ED),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: const Color(0xFFF97316).withValues(alpha: 0.35),
-                          width: 1,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFF97316),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            badge,
-                            style: const TextStyle(
-                              color: Color(0xFFEA580C),
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 36),
+                    const SizedBox(height: 20),
 
                     // ── Concentric Glowing Radar / Cloud Graphic ──
                     ScaleTransition(
@@ -207,17 +192,34 @@ class _FallbackScreenState extends State<FallbackScreen>
 
                     const SizedBox(height: 10),
 
-                    // ── Friendly Reassuring Subtitle ──
-                    Text(
-                      message,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        height: 1.5,
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.6)
-                            : const Color(0xFF6B7280),
+                    // ── Friendly Reassuring Subtitle with Bold Contact Us Link ──
+                    Text.rich(
+                      TextSpan(
+                        text: "We are currently curating and stocking up fresh AI prompts. Please pull down to refresh or check back shortly. ",
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          height: 1.5,
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.6)
+                              : const Color(0xFF6B7280),
+                        ),
+                        children: [
+                          TextSpan(
+                            text: "Facing issues?",
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                              decorationColor: isDark ? Colors.white70 : const Color(0xFF18181B),
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF18181B),
+                            ),
+                            recognizer: TapGestureRecognizer()
+                              ..onTap = () => _contactSupport(context),
+                          ),
+                        ],
                       ),
+                      textAlign: TextAlign.center,
                     ),
 
                     const SizedBox(height: 32),
