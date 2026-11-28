@@ -4,7 +4,6 @@ import 'tabs/home_tab.dart';
 import 'tabs/daily_tab.dart';
 import 'tabs/favorite_tab.dart';
 import 'tabs/menu_tab.dart';
-import '../services/favorites_service.dart';
 import '../constants/app_theme.dart';
 
 class MainScreen extends StatefulWidget {
@@ -29,7 +28,6 @@ class _MainScreenState extends State<MainScreen> {
   @override
   void initState() {
     super.initState();
-    FavoritesService.loadAppLinks();
   }
 
   void _stopSearch() {
@@ -48,7 +46,7 @@ class _MainScreenState extends State<MainScreen> {
   String _getAppBarTitle() {
     switch (_currentIndex) {
       case 0:
-        return 'Top Prompt AI Image';
+        return 'Top Prompt';
       case 1:
         return 'Search Prompts';
       case 2:
@@ -62,8 +60,6 @@ class _MainScreenState extends State<MainScreen> {
 
   String _getAppBarSubtitle() {
     switch (_currentIndex) {
-      case 0:
-        return 'Welcome App';
       case 1:
         return 'Find prompt templates';
       case 2:
@@ -71,7 +67,7 @@ class _MainScreenState extends State<MainScreen> {
       case 3:
         return 'App settings and customization';
       default:
-        return 'Welcome';
+        return '';
     }
   }
 
@@ -119,8 +115,60 @@ class _MainScreenState extends State<MainScreen> {
             : AppBar(
                 systemOverlayStyle: overlayStyle,
                 leading: null,
-                title: _currentIndex == 1
-                    ? Container(
+                title: _currentIndex == 0
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(
+                                    alpha: isDark ? 0.35 : 0.08,
+                                  ),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Image.asset(
+                                'assets/icon.png',
+                                fit: BoxFit.cover,
+                                errorBuilder: (ctx, err, st) => Container(
+                                  color: isDark
+                                      ? const Color(0xFF27272A)
+                                      : const Color(0xFF18181B),
+                                  child: const Icon(
+                                    Icons.auto_awesome,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Top Prompt',
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 19.5,
+                              letterSpacing: -0.4,
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF18181B),
+                            ),
+                          ),
+                        ],
+                      )
+                    : _currentIndex == 1
+                        ? Container(
                         height: 42,
                         decoration: BoxDecoration(
                           color: isDark ? AppColors.darkSurfaceSubtle : AppColors.lightSurface,
@@ -170,15 +218,17 @@ class _MainScreenState extends State<MainScreen> {
                               fontSize: 18,
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _getAppBarSubtitle(),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: isDark ? Colors.grey[400] : Colors.grey[600],
-                              fontWeight: FontWeight.w400,
+                          if (_getAppBarSubtitle().isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              _getAppBarSubtitle(),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark ? Colors.grey[400] : Colors.grey[600],
+                                fontWeight: FontWeight.w400,
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                 actions: [
