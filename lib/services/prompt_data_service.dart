@@ -20,7 +20,7 @@ class PromptDataService {
   /// 3. If remote version > local version (or if local cache empty), downloads new prompts.json immediately.
   /// 4. If remote version == local version or network fails, instantly returns local cached prompts.
   /// 5. No on-screen sudden mutations while reading.
-  static Future<List<Map<String, dynamic>>> fetchAllPrompts({bool forceRemote = false}) async {
+  static Future<List<Map<String, dynamic>>> fetchAllPrompts() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final localVersion = prefs.getInt(_versionKey) ?? 0;
@@ -50,8 +50,8 @@ class PromptDataService {
         debugPrint('Version check network error: $e');
       }
 
-      // If remote version is newer, or forced, or local cache is empty: download fresh prompts
-      final shouldDownloadNew = forceRemote ||
+      // If remote version is newer, or local cache is empty: download fresh prompts
+      final shouldDownloadNew =
           localPrompts.isEmpty ||
           (remoteVersion != null && remoteVersion > localVersion);
 
@@ -113,19 +113,11 @@ class PromptDataService {
     final imageUrl = (raw['imageUrl'] ?? raw['image'] as String?)?.trim() ?? '';
 
     String category = 'Trending';
-    if (raw['categories'] is List && (raw['categories'] as List).isNotEmpty) {
-      category = (raw['categories'] as List).first.toString();
-    } else if (raw['category'] != null && raw['category'].toString().isNotEmpty) {
+    if (raw['category'] != null && raw['category'].toString().isNotEmpty) {
       category = raw['category'].toString();
+    } else if (raw['categories'] is List && (raw['categories'] as List).isNotEmpty) {
+      category = (raw['categories'] as List).first.toString();
     }
-
-    final type = (raw['type'] != null && raw['type'].toString().isNotEmpty)
-        ? raw['type'].toString()
-        : category;
-
-    final createdAt = raw['createdAt'] is int
-        ? raw['createdAt']
-        : DateTime.now().millisecondsSinceEpoch;
 
     return {
       'docId': docId,
@@ -134,9 +126,6 @@ class PromptDataService {
       'imageUrl': imageUrl,
       'image': imageUrl,
       'category': category,
-      'type': type,
-      'createdAt': createdAt,
-      'link': raw['link']?.toString() ?? '',
     };
   }
 }
