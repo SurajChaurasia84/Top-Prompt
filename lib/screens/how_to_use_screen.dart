@@ -7,45 +7,43 @@ class HowToUseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = Theme.of(context).primaryColor;
 
     final steps = [
       {
         'step': '1',
         'title': 'Browse & Discover',
         'description':
-            'Explore top AI prompts across Trending, Categories, and Daily curated picks.',
-        'icon': Icons.explore_outlined,
+            'Explore top trending prompts across multiple categories or search for specific AI photography concepts in the feed.',
       },
       {
         'step': '2',
         'title': 'Copy the Prompt',
         'description':
-            'Tap on any prompt to view details, then click "Generate Prompt" & "Copy Prompt" for instant 1-tap clipboard copying.',
-        'icon': Icons.copy_rounded,
+            'Tap any prompt card and click "Copy Prompt" for instant 1-tap clipboard copying with animated feedback.',
       },
       {
         'step': '3',
-        'title': 'Open Your Favorite AI Tool',
+        'title': 'Launch AI Studio',
         'description':
-            'Tap "Try ChatGPT" or "Try Gemini" directly from the screen, or open Midjourney, Bing Image Creator, or DALL-E.',
-        'icon': Icons.rocket_launch_outlined,
+            'Quickly tap "Try ChatGPT" or "Try Gemini" to directly launch your AI generator app or open your favorite creator tool.',
       },
       {
         'step': '4',
         'title': 'Paste & Generate Images',
         'description':
-            'Paste the prompt in your AI chat or image generator. Customize text placeholders with your name, attire, or style.',
-        'icon': Icons.auto_awesome_outlined,
+            'Paste the prompt into your AI tool. Customize attributes like face, outfits, lighting, or background to create unique art.',
       },
       {
         'step': '5',
         'title': 'Save to Favorites',
         'description':
-            'Tap the heart icon on any prompt card to save it in your Favorites tab for quick access anytime.',
-        'icon': Icons.favorite_border_rounded,
+            'Tap the heart icon on any prompt card to save it into your Saved collection for instant offline access anytime.',
       },
     ];
+
+    final dividerColor = isDark
+        ? Colors.white.withValues(alpha: 0.1)
+        : Colors.black.withValues(alpha: 0.08);
 
     return Scaffold(
       backgroundColor:
@@ -53,7 +51,11 @@ class HowToUseScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           'How To Use',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 18,
+            letterSpacing: -0.3,
+          ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -65,144 +67,62 @@ class HowToUseScreen extends StatelessWidget {
       body: SafeArea(
         child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           children: [
-            // Header Card
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    primaryColor,
-                    primaryColor.withValues(alpha: 0.8),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: primaryColor.withValues(alpha: 0.3),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.lightbulb_outline, color: Colors.white, size: 26),
-                      SizedBox(width: 10),
-                      Text(
-                        'Quick Start Guide',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 10),
-                  Text(
-                    'Get stunning AI photo edits and portraits in seconds by following these simple steps.',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 13.5,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 10),
 
-            // Step Items
-            ...steps.map((item) {
-              return Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.03),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            // ── Minimal Centered Steps with Simple Dividers ──
+            for (var i = 0; i < steps.length; i++) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Step Number Pill
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: primaryColor.withValues(alpha: isDark ? 0.2 : 0.1),
-                        borderRadius: BorderRadius.circular(12),
+                    // Step & Title (Centered)
+                    Text(
+                      'Step ${steps[i]['step']}: ${steps[i]['title']}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                        color: isDark ? Colors.white : const Color(0xFF18181B),
                       ),
-                      child: Center(
-                        child: Icon(
-                          item['icon'] as IconData,
-                          color: primaryColor,
-                          size: 22,
+                    ),
+                    const SizedBox(height: 8),
+
+                    // Description in Small Font (Centered)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 320),
+                      child: Text(
+                        steps[i]['description'] as String,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.55,
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.65)
+                              : const Color(0xFF6B7280),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    // Step Content
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Step ${item['step']}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: primaryColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            item['title'] as String,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            item['description'] as String,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: isDark
-                                  ? AppColors.darkTextSecondary
-                                  : AppColors.lightTextSecondary,
-                              height: 1.4,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
-              );
-            }),
-            const SizedBox(height: 20),
+              ),
+
+              // Simple Horizontal Divider Between Steps
+              if (i < steps.length - 1)
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: dividerColor,
+                  indent: 20,
+                  endIndent: 20,
+                ),
+            ],
+
+            const SizedBox(height: 40),
           ],
         ),
       ),
