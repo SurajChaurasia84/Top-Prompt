@@ -264,6 +264,22 @@ class MenuTab extends StatelessWidget {
                 ],
               ),
             ),
+
+            const SizedBox(height: 20),
+
+            // ── Clean App Version Footer ──
+            Center(
+              child: Text(
+                'Version 1.0.0',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.4,
+                  color: isDark ? Colors.white38 : Colors.black38,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
           ],
         ),
       ),
