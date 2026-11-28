@@ -111,8 +111,7 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
           _isLoadingSuggestions = false;
         });
       }
-    } catch (e) {
-      debugPrint("Failed to fetch suggestions: $e");
+    } catch (_) {
       if (mounted) {
         setState(() => _isLoadingSuggestions = false);
       }
@@ -164,9 +163,7 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
         androidPackageName: androidPackage,
         iosUrlScheme: iosUrlScheme,
       );
-    } catch (e) {
-      debugPrint("Error checking app installation: $e");
-    }
+    } catch (_) {}
 
     bool success = false;
     if (isInstalled) {
@@ -177,9 +174,7 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
           openStore: false,
         );
         success = true;
-      } catch (e) {
-        debugPrint("Error opening app: $e");
-      }
+      } catch (_) {}
     }
 
     if (!success && mounted) {
