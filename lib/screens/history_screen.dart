@@ -56,7 +56,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
         'prompt': entry.prompt,
         'imageUrl': entry.imageUrl,
         'title': title,
-        'type': '',
       };
     }
 
