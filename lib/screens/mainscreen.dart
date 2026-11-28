@@ -43,34 +43,6 @@ class _MainScreenState extends State<MainScreen> {
     super.dispose();
   }
 
-  String _getAppBarTitle() {
-    switch (_currentIndex) {
-      case 0:
-        return 'Top Prompt';
-      case 1:
-        return 'Search Prompts';
-      case 2:
-        return 'Saved Prompts';
-      case 3:
-        return 'Library';
-      default:
-        return 'Top Prompt';
-    }
-  }
-
-  String _getAppBarSubtitle() {
-    switch (_currentIndex) {
-      case 1:
-        return 'Find prompt templates';
-      case 2:
-        return 'Your saved templates';
-      case 3:
-        return 'App settings and customization';
-      default:
-        return '';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -207,29 +179,12 @@ class _MainScreenState extends State<MainScreen> {
                           },
                         ),
                       )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            _getAppBarTitle(),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
-                            ),
-                          ),
-                          if (_getAppBarSubtitle().isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              _getAppBarSubtitle(),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isDark ? Colors.grey[400] : Colors.grey[600],
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                          ],
-                        ],
+                    : const Text(
+                        'Saved Prompts',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
                       ),
                 actions: [
                   if (_currentIndex == 1 && _searchQuery.isNotEmpty) ...[
@@ -279,7 +234,7 @@ class _MainScreenState extends State<MainScreen> {
             children: [
               _buildNavItem(0, Icons.home_outlined, Icons.home, 'Home'),
               _buildNavItem(1, Icons.search_outlined, Icons.search, 'Search'),
-              _buildNavItem(2, Icons.favorite_border, Icons.favorite, 'Save'),
+              _buildNavItem(2, Icons.favorite_border, Icons.favorite, 'Saved'),
               _buildNavItem(3, Icons.grid_view_outlined, Icons.grid_view, 'Menu'),
             ],
           ),
