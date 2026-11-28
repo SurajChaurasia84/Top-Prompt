@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../constants/app_theme.dart';
 import 'tabs/home_tab.dart';
-import '../../../services/favorites_service.dart';
+import '../services/favorites_service.dart';
 
 class CategoryPromptsScreen extends StatefulWidget {
   final String categoryName;
