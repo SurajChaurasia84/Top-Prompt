@@ -87,6 +87,10 @@ class _DailyTabState extends State<DailyTab> {
 
   /// Pull-to-refresh: re-checks data and always shuffles existing/new prompts
   Future<void> _onRefresh() async {
+    setState(() {
+      _isLoading = true;
+    });
+
     try {
       final all = await PromptDataService.fetchAllPrompts();
       final list = all.isNotEmpty ? all : _allDocs;
@@ -96,6 +100,7 @@ class _DailyTabState extends State<DailyTab> {
         FavoritesService.cachePrompts(list);
         setState(() {
           _allDocs = List.from(list);
+          _isLoading = false;
           _error = null;
         });
       }
@@ -103,6 +108,11 @@ class _DailyTabState extends State<DailyTab> {
       if (_allDocs.isNotEmpty && mounted) {
         setState(() {
           _allDocs.shuffle();
+          _isLoading = false;
+        });
+      } else if (mounted) {
+        setState(() {
+          _isLoading = false;
         });
       }
     }
@@ -119,9 +129,6 @@ class _DailyTabState extends State<DailyTab> {
     if (_error != null || (widget.searchQuery.trim().isEmpty && _allDocs.isEmpty)) {
       return FallbackScreen(
         onRetry: _loadAllPrompts,
-        customMessage: _error != null && _error!.isNotEmpty
-            ? "We couldn't connect to the prompt servers right now. Please tap retry to reconnect."
-            : "We are currently curating and stocking up fresh AI prompts. Please pull down to refresh or check back shortly.",
       );
     }
 
