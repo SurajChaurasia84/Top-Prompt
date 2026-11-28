@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../services/prompt_data_service.dart';
 import '../../services/favorites_service.dart';
 import 'home_tab.dart';
+import '../fallback_screen.dart';
+import '../../widgets/shimmer_prompt_grid.dart';
 
 class DailyTab extends StatefulWidget {
   final String searchQuery;
@@ -61,30 +63,15 @@ class _DailyTabState extends State<DailyTab> {
     }
 
     try {
-      // 1. Try to load from cached prompts first
-      final allCached = FavoritesService.getCachedPrompts();
-      if (allCached.isNotEmpty) {
-        final shuffled = List<Map<String, dynamic>>.from(allCached)..shuffle();
-        if (mounted) {
-          setState(() {
-            _allDocs = shuffled;
-            _isLoading = false;
-          });
-        }
-        return;
-      }
-
-      // 2. Fetch prompts if cache is empty
       final all = await PromptDataService.fetchAllPrompts();
-
-      // Save to memory cache
-      FavoritesService.cachePrompts(all);
-
-      final shuffled = List<Map<String, dynamic>>.from(all)..shuffle();
+      if (all.isNotEmpty) {
+        all.shuffle();
+        FavoritesService.cachePrompts(all);
+      }
 
       if (mounted) {
         setState(() {
-          _allDocs = shuffled;
+          _allDocs = all;
           _isLoading = false;
         });
       }
@@ -98,85 +85,51 @@ class _DailyTabState extends State<DailyTab> {
     }
   }
 
+  /// Pull-to-refresh: re-checks data and always shuffles existing/new prompts
+  Future<void> _onRefresh() async {
+    try {
+      final all = await PromptDataService.fetchAllPrompts();
+      final list = all.isNotEmpty ? all : _allDocs;
+      list.shuffle();
+
+      if (mounted) {
+        FavoritesService.cachePrompts(list);
+        setState(() {
+          _allDocs = List.from(list);
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (_allDocs.isNotEmpty && mounted) {
+        setState(() {
+          _allDocs.shuffle();
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF0000)),
-        ),
-      );
+      return ShimmerPromptGrid(isDark: isDark);
     }
 
-    if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.cloud_off_outlined,
-                  size: 64,
-                  color: isDark ? Colors.grey[700] : Colors.grey[400]),
-              const SizedBox(height: 16),
-              Text(
-                'Failed to load prompts',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
-                    ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _error!,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 12,
-                    color: isDark ? Colors.grey[600] : Colors.grey[500]),
-              ),
-              const SizedBox(height: 20),
-              TextButton.icon(
-                onPressed: _loadAllPrompts,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
-              )
-            ],
-          ),
-        ),
+    if (_error != null || (widget.searchQuery.trim().isEmpty && _allDocs.isEmpty)) {
+      return FallbackScreen(
+        onRetry: _loadAllPrompts,
+        customMessage: _error != null && _error!.isNotEmpty
+            ? "We couldn't connect to the prompt servers right now. Please tap retry to reconnect."
+            : "We are currently curating and stocking up fresh AI prompts. Please pull down to refresh or check back shortly.",
       );
     }
 
     // ── Random explore grid (when query is empty) ──
     if (widget.searchQuery.trim().isEmpty) {
-      if (_allDocs.isEmpty) {
-        return Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.explore_outlined,
-                size: 64,
-                color: isDark ? Colors.grey[750] : Colors.grey[400],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'No Prompts Found',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
-                ),
-              ),
-            ],
-          ),
-        );
-      }
-
       return RefreshIndicator(
-        color: const Color(0xFFFF0000),
-        onRefresh: _loadAllPrompts,
+        color: isDark ? Colors.white : const Color(0xFF18181B),
+        onRefresh: _onRefresh,
         child: PinterestGrid(
           docs: _allDocs,
           favorites: _favorites,
