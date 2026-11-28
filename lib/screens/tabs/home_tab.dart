@@ -4,6 +4,8 @@ import '../../services/prompt_data_service.dart';
 import '../prompt_view_screen.dart';
 import '../../services/favorites_service.dart';
 import '../category_prompts_screen.dart';
+import '../fallback_screen.dart';
+import '../../widgets/shimmer_prompt_grid.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
@@ -100,7 +102,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
   @override
   void initState() {
     super.initState();
-    _loadFromCacheAndFetch();
+    _loadInitialPrompts();
   }
 
   @override
@@ -123,50 +125,57 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     );
   }
 
-  Future<void> _loadFromCacheAndFetch() async {
-    // 1. Load from persistent cache first for instant startup
-    final cached = await FavoritesService.loadPromptsFromLocalCache();
-    if (cached.isNotEmpty) {
-      if (mounted) {
-        setState(() {
-          _allDocs = cached;
-          _isLoading = false;
-        });
-      }
-      FavoritesService.cachePrompts(cached);
-    }
-
-    // 2. Fetch from network in the background
-    await _fetchAll(showSpinner: cached.isEmpty);
-  }
-
-  Future<void> _fetchAll({bool showSpinner = true}) async {
-    if (showSpinner) {
-      setState(() {
-        _isLoading = true;
-        _error = null;
-      });
-    }
+  /// On app launch: Shows shimmer while checking version & fetching/rendering data
+  Future<void> _loadInitialPrompts() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
 
     try {
       final List<Map<String, dynamic>> all = await PromptDataService.fetchAllPrompts();
-
-      // Shuffle randomly so that every refresh feels new and randomized
-      all.shuffle();
-
-      if (mounted) {
+      if (all.isNotEmpty) {
+        all.shuffle();
         FavoritesService.cachePrompts(all);
-        await FavoritesService.savePromptsToLocalCache(all); // Save to local cache
+        await FavoritesService.savePromptsToLocalCache(all);
+      }
+      if (mounted) {
         setState(() {
           _allDocs = all;
           _isLoading = false;
         });
       }
     } catch (e) {
-      if (mounted && _allDocs.isEmpty) {
+      if (mounted) {
         setState(() {
           _error = e.toString();
           _isLoading = false;
+        });
+      }
+    }
+  }
+
+  /// On pull-to-refresh:
+  /// Check remote version or force fetch, and always shuffle so content feels fresh
+  Future<void> _onRefresh() async {
+    try {
+      final List<Map<String, dynamic>> all = await PromptDataService.fetchAllPrompts();
+      final freshList = all.isNotEmpty ? all : _allDocs;
+      freshList.shuffle();
+
+      if (mounted) {
+        FavoritesService.cachePrompts(freshList);
+        await FavoritesService.savePromptsToLocalCache(freshList);
+        setState(() {
+          _allDocs = List.from(freshList);
+          _error = null;
+        });
+      }
+    } catch (e) {
+      // If network fails during pull-to-refresh, still shuffle existing docs for fresh feel
+      if (_allDocs.isNotEmpty && mounted) {
+        setState(() {
+          _allDocs.shuffle();
         });
       }
     }
@@ -177,80 +186,15 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     final isDark = widget.isDark;
 
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF0000)),
-        ),
-      );
+      return ShimmerPromptGrid(isDark: isDark);
     }
 
-    if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.cloud_off_outlined,
-                  size: 64,
-                  color: isDark ? Colors.grey[700] : Colors.grey[400]),
-              const SizedBox(height: 16),
-              Text(
-                'Failed to load prompts',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
-                    ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _error!,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 12,
-                    color: isDark ? Colors.grey[600] : Colors.grey[500]),
-              ),
-              const SizedBox(height: 20),
-              TextButton.icon(
-                onPressed: _fetchAll,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
-              )
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (_allDocs.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.explore_outlined,
-                size: 64,
-                color: isDark ? Colors.grey[700] : Colors.grey[400]),
-            const SizedBox(height: 16),
-            Text(
-              'No Prompts Yet',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32.0),
-              child: Text(
-                'Explore new prompt designs and templates later as they get released.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: isDark ? Colors.grey[600] : Colors.grey[400],
-                    ),
-              ),
-            ),
-          ],
-        ),
+    if (_error != null || _allDocs.isEmpty) {
+      return FallbackScreen(
+        onRetry: _loadInitialPrompts,
+        customMessage: _error != null && _error!.isNotEmpty
+            ? "We couldn't connect to the prompt servers right now. Please tap retry to reconnect."
+            : "We are currently curating and stocking up fresh AI prompts. Please pull down to refresh or check back shortly.",
       );
     }
 
@@ -265,15 +209,11 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     cats.sort();
     cats.insert(0, 'Trending');
 
-    final filtered = _allDocs.where((doc) {
-      final type = doc['type']?.toString().toLowerCase() ?? '';
-      final category = doc['category']?.toString().toLowerCase() ?? '';
-      return type != 'trending' && category != 'trending';
-    }).toList();
+    final filtered = _allDocs;
 
     return RefreshIndicator(
-      color: const Color(0xFFFF0000),
-      onRefresh: _fetchAll,
+      color: isDark ? Colors.white : const Color(0xFF18181B),
+      onRefresh: _onRefresh,
       child: Column(
         children: [
           // ── Category chips ──
