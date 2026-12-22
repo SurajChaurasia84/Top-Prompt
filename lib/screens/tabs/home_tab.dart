@@ -6,6 +6,7 @@ import '../../services/favorites_service.dart';
 import '../category_prompts_screen.dart';
 import '../fallback_screen.dart';
 import '../../widgets/shimmer_prompt_grid.dart';
+import '../../widgets/cached_prompt_image.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
@@ -14,12 +15,15 @@ class HomeTab extends StatefulWidget {
   State<HomeTab> createState() => _HomeTabState();
 }
 
-class _HomeTabState extends State<HomeTab> {
+class _HomeTabState extends State<HomeTab> with AutomaticKeepAliveClientMixin {
   String _activeFilter = '';
   Set<String> _favorites = {};
 
   // All loaded docs cached here; re-fetch via key
   final _refreshKey = GlobalKey<_PromptGridLoaderState>();
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -56,6 +60,7 @@ class _HomeTabState extends State<HomeTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return _PromptGridLoader(
@@ -96,8 +101,25 @@ class _PromptGridLoader extends StatefulWidget {
 
 class _PromptGridLoaderState extends State<_PromptGridLoader> {
   List<Map<String, dynamic>> _allDocs = [];
+  List<Map<String, dynamic>> _featuredDocs = [];
   bool _isLoading = true;
   String? _error;
+
+  List<Map<String, dynamic>> _buildFeaturedPool(List<Map<String, dynamic>> source) {
+    final trending = source
+        .where((doc) => (doc['category']?.toString().toLowerCase() ?? '') == 'trending')
+        .toList()
+      ..shuffle();
+    final others = source
+        .where((doc) => (doc['category']?.toString().toLowerCase() ?? '') != 'trending')
+        .toList()
+      ..shuffle();
+    final pool = <Map<String, dynamic>>[
+      ...trending.take(6),
+      ...others.take(6),
+    ]..shuffle();
+    return pool.isNotEmpty ? pool : source.take(10).toList();
+  }
 
   @override
   void initState() {
@@ -125,8 +147,23 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     );
   }
 
-  /// On app launch: Shows shimmer while checking version & fetching/rendering data
+  /// On app launch: Uses in-memory cache immediately if available; otherwise shows shimmer while checking version & fetching data
   Future<void> _loadInitialPrompts() async {
+    final cached = PromptDataService.cachedPrompts;
+    if (cached != null && cached.isNotEmpty) {
+      final list = List<Map<String, dynamic>>.from(cached)..shuffle();
+      FavoritesService.cachePrompts(list);
+      if (mounted) {
+        setState(() {
+          _allDocs = list;
+          _featuredDocs = _buildFeaturedPool(list);
+          _isLoading = false;
+          _error = null;
+        });
+      }
+      return;
+    }
+
     setState(() {
       _isLoading = true;
       _error = null;
@@ -142,6 +179,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
       if (mounted) {
         setState(() {
           _allDocs = all;
+          _featuredDocs = _buildFeaturedPool(all);
           _isLoading = false;
         });
       }
@@ -163,7 +201,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     });
 
     try {
-      final List<Map<String, dynamic>> all = await PromptDataService.fetchAllPrompts();
+      final List<Map<String, dynamic>> all = await PromptDataService.fetchAllPrompts(forceRefresh: true);
       final freshList = all.isNotEmpty ? all : _allDocs;
       freshList.shuffle();
 
@@ -172,6 +210,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
         await FavoritesService.savePromptsToLocalCache(freshList);
         setState(() {
           _allDocs = List.from(freshList);
+          _featuredDocs = _buildFeaturedPool(_allDocs);
           _isLoading = false;
           _error = null;
         });
@@ -180,6 +219,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
       if (_allDocs.isNotEmpty && mounted) {
         setState(() {
           _allDocs.shuffle();
+          _featuredDocs = _buildFeaturedPool(_allDocs);
           _isLoading = false;
         });
       } else if (mounted) {
@@ -319,12 +359,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                     onToggleFavorite: widget.onToggleFavorite,
                     onRefreshFavorites: widget.onRefreshFavorites,
                     header: () {
-                      final trendingDocs = _allDocs.where((doc) {
-                        final category = doc['category']?.toString().toLowerCase() ?? '';
-                        return category == 'trending';
-                      }).toList();
-
-                      if (trendingDocs.isEmpty) return null;
+                      if (_featuredDocs.isEmpty) return null;
 
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,9 +371,9 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                               padding: const EdgeInsets.symmetric(horizontal: 4),
                               scrollDirection: Axis.horizontal,
                               physics: const BouncingScrollPhysics(),
-                              itemCount: trendingDocs.length,
+                              itemCount: _featuredDocs.length,
                               itemBuilder: (context, index) {
-                                final doc = trendingDocs[index];
+                                final doc = _featuredDocs[index];
                                 final isFav = widget.favorites.contains(doc['docId']);
                                 return TrendingCard(
                                   doc: doc,
@@ -347,6 +382,20 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                                   onRefreshFavorites: widget.onRefreshFavorites,
                                 );
                               },
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: Text(
+                              'For You',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF1E1E1E),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -369,6 +418,7 @@ class PinterestGrid extends StatefulWidget {
   final Future<void> Function(String docId) onToggleFavorite;
   final VoidCallback onRefreshFavorites;
   final Widget? header;
+  final bool useLoadMoreButton;
 
   const PinterestGrid({
     super.key,
@@ -377,6 +427,7 @@ class PinterestGrid extends StatefulWidget {
     required this.onToggleFavorite,
     required this.onRefreshFavorites,
     this.header,
+    this.useLoadMoreButton = false,
   });
 
   @override
@@ -386,6 +437,7 @@ class PinterestGrid extends StatefulWidget {
 class _PinterestGridState extends State<PinterestGrid> {
   late ScrollController _scrollController;
   int _displayLimit = 12;
+  int _autoLoadCount = 0;
   bool _isAddingMore = false;
 
   @override
@@ -407,28 +459,34 @@ class _PinterestGridState extends State<PinterestGrid> {
     if (oldWidget.docs != widget.docs) {
       setState(() {
         _displayLimit = 12;
+        _autoLoadCount = 0;
       });
     }
   }
 
   void _onScroll() {
     if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
-      if (_displayLimit < widget.docs.length && !_isAddingMore) {
-        setState(() {
-          _isAddingMore = true;
-        });
-
-        // Small delay for smooth scroll visual loading feedback
-        Future.delayed(const Duration(milliseconds: 300), () {
-          if (mounted) {
-            setState(() {
-              _displayLimit = (_displayLimit + 10).clamp(0, widget.docs.length);
-              _isAddingMore = false;
-            });
-          }
-        });
+      final canAutoLoad = !widget.useLoadMoreButton || _autoLoadCount < 2;
+      if (canAutoLoad && _displayLimit < widget.docs.length && !_isAddingMore) {
+        _loadNextBatch(isAuto: true);
       }
     }
+  }
+
+  void _loadNextBatch({required bool isAuto}) {
+    setState(() {
+      _isAddingMore = true;
+      if (isAuto) _autoLoadCount++;
+    });
+
+    Future.delayed(const Duration(milliseconds: 250), () {
+      if (mounted) {
+        setState(() {
+          _displayLimit = (_displayLimit + 10).clamp(0, widget.docs.length);
+          _isAddingMore = false;
+        });
+      }
+    });
   }
 
   @override
@@ -488,10 +546,47 @@ class _PinterestGridState extends State<PinterestGrid> {
           ),
         ),
         if (_displayLimit < widget.docs.length)
-          const SliverPadding(
-            padding: EdgeInsets.fromLTRB(0, 0, 0, 100),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(0, 8, 0, 100),
             sliver: SliverToBoxAdapter(
-              child: SizedBox(height: 20),
+              child: _isAddingMore
+                  ? Center(
+                      child: SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Theme.of(context).brightness == Brightness.dark
+                                ? Colors.white
+                                : const Color(0xFF18181B),
+                          ),
+                        ),
+                      ),
+                    )
+                  : (widget.useLoadMoreButton && _autoLoadCount >= 2)
+                      ? Center(
+                          child: ElevatedButton.icon(
+                            onPressed: () => _loadNextBatch(isAuto: false),
+                            icon: const Icon(Icons.add, size: 18),
+                            label: const Text(
+                              'Load More',
+                              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Theme.of(context).brightness == Brightness.dark
+                                  ? const Color(0xFF27272A)
+                                  : const Color(0xFF18181B),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 11),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                            ),
+                          ),
+                        )
+                      : const SizedBox(height: 20),
             ),
           )
         else
@@ -562,29 +657,10 @@ class PromptCard extends StatelessWidget {
           children: [
             // ── Image ──
             if (imageUrl.isNotEmpty)
-              Image.network(
-                imageUrl,
+              CachedPromptImage(
+                imageUrl: imageUrl,
                 width: double.infinity,
                 fit: BoxFit.fitWidth,
-                loadingBuilder: (ctx, child, progress) {
-                  if (progress == null) return child;
-                  return Container(
-                    height: 180,
-                    color: isDark
-                        ? const Color(0xFF27272A)
-                        : const Color(0xFFE4E4E7),
-                  );
-                },
-                errorBuilder: (ctx, err, st) => Container(
-                  color: isDark
-                      ? const Color(0xFF2A2A2A)
-                      : Colors.grey[200],
-                  padding: const EdgeInsets.symmetric(vertical: 30),
-                  child: const Center(
-                    child: Icon(Icons.broken_image_outlined,
-                        color: Colors.grey, size: 28),
-                  ),
-                ),
               )
             else
               Container(
@@ -691,18 +767,10 @@ class TrendingCard extends StatelessWidget {
               // Image
               Positioned.fill(
                 child: imageUrl.isNotEmpty
-                    ? Image.network(
-                        imageUrl,
+                    ? CachedPromptImage(
+                        imageUrl: imageUrl,
                         fit: BoxFit.cover,
-                        loadingBuilder: (ctx, child, progress) {
-                          if (progress == null) return child;
-                          return Container(
-                            color: isDark
-                                ? const Color(0xFF27272A)
-                                : const Color(0xFFE4E4E7),
-                          );
-                        },
-                        errorBuilder: (ctx, err, st) => Container(
+                        errorWidget: Container(
                           color: isDark ? AppColors.darkSurface : Colors.grey[200],
                           child: Icon(
                             Icons.image_outlined,
