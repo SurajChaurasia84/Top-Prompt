@@ -22,6 +22,7 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
+  final Set<int> _visitedTabs = {0};
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = "";
 
@@ -49,14 +50,20 @@ class _MainScreenState extends State<MainScreen> {
 
     final List<Widget> screens = [
       const HomeTab(),
-      DailyTab(searchQuery: _searchQuery),
-      FavoriteTab(
-        isActive: _currentIndex == 2,
-      ),
-      MenuTab(
-        themeMode: widget.themeMode,
-        onThemeChanged: widget.onThemeChanged,
-      ),
+      _visitedTabs.contains(1)
+          ? DailyTab(searchQuery: _searchQuery)
+          : const SizedBox.shrink(),
+      _visitedTabs.contains(2)
+          ? FavoriteTab(
+              isActive: _currentIndex == 2,
+            )
+          : const SizedBox.shrink(),
+      _visitedTabs.contains(3)
+          ? MenuTab(
+              themeMode: widget.themeMode,
+              onThemeChanged: widget.onThemeChanged,
+            )
+          : const SizedBox.shrink(),
     ];
 
     final overlayStyle = isDark
@@ -273,6 +280,7 @@ class _MainScreenState extends State<MainScreen> {
         onTap: () {
           _stopSearch();
           setState(() {
+            _visitedTabs.add(index);
             _currentIndex = index;
           });
         },
