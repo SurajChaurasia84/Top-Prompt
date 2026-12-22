@@ -102,23 +102,18 @@ class _PromptGridLoader extends StatefulWidget {
 class _PromptGridLoaderState extends State<_PromptGridLoader> {
   List<Map<String, dynamic>> _allDocs = [];
   List<Map<String, dynamic>> _featuredDocs = [];
+  List<Map<String, dynamic>> _forYouDocs = [];
   bool _isLoading = true;
   String? _error;
 
-  List<Map<String, dynamic>> _buildFeaturedPool(List<Map<String, dynamic>> source) {
-    final trending = source
-        .where((doc) => (doc['category']?.toString().toLowerCase() ?? '') == 'trending')
-        .toList()
-      ..shuffle();
-    final others = source
-        .where((doc) => (doc['category']?.toString().toLowerCase() ?? '') != 'trending')
-        .toList()
-      ..shuffle();
-    final pool = <Map<String, dynamic>>[
-      ...trending.take(6),
-      ...others.take(6),
-    ]..shuffle();
-    return pool.isNotEmpty ? pool : source.take(10).toList();
+  void _updateSections(List<Map<String, dynamic>> source) {
+    final pool = List<Map<String, dynamic>>.from(source)..shuffle();
+    final featured = pool.take(12).toList();
+    final featuredIds = featured.map((d) => d['docId']).toSet();
+    final forYou = source.where((d) => !featuredIds.contains(d['docId'])).toList();
+    _allDocs = source;
+    _featuredDocs = featured;
+    _forYouDocs = forYou.isNotEmpty ? forYou : source;
   }
 
   @override
@@ -155,8 +150,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
       FavoritesService.cachePrompts(list);
       if (mounted) {
         setState(() {
-          _allDocs = list;
-          _featuredDocs = _buildFeaturedPool(list);
+          _updateSections(list);
           _isLoading = false;
           _error = null;
         });
@@ -174,12 +168,10 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
       if (all.isNotEmpty) {
         all.shuffle();
         FavoritesService.cachePrompts(all);
-        await FavoritesService.savePromptsToLocalCache(all);
       }
       if (mounted) {
         setState(() {
-          _allDocs = all;
-          _featuredDocs = _buildFeaturedPool(all);
+          _updateSections(all);
           _isLoading = false;
         });
       }
@@ -207,10 +199,8 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
 
       if (mounted) {
         FavoritesService.cachePrompts(freshList);
-        await FavoritesService.savePromptsToLocalCache(freshList);
         setState(() {
-          _allDocs = List.from(freshList);
-          _featuredDocs = _buildFeaturedPool(_allDocs);
+          _updateSections(List.from(freshList));
           _isLoading = false;
           _error = null;
         });
@@ -219,7 +209,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
       if (_allDocs.isNotEmpty && mounted) {
         setState(() {
           _allDocs.shuffle();
-          _featuredDocs = _buildFeaturedPool(_allDocs);
+          _updateSections(List.from(_allDocs));
           _isLoading = false;
         });
       } else if (mounted) {
@@ -255,7 +245,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     cats.sort();
     cats.insert(0, 'Trending');
 
-    final filtered = _allDocs;
+    final filtered = _forYouDocs;
 
     return RefreshIndicator(
       color: isDark ? Colors.white : const Color(0xFF18181B),
