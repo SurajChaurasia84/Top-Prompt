@@ -1,5 +1,4 @@
 // lib/services/favorites_service.dart
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -68,26 +67,5 @@ class FavoritesService {
   static Future<bool> isFavorite(String docId) async {
     final favorites = await getFavorites();
     return favorites.contains(docId);
-  }
-
-  /// Save prompts to persistent local cache
-  static Future<void> savePromptsToLocalCache(List<Map<String, dynamic>> prompts) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('cached_prompts_list_v2', jsonEncode(prompts));
-    } catch (_) {}
-  }
-
-  /// Load prompts from persistent local cache
-  static Future<List<Map<String, dynamic>>> loadPromptsFromLocalCache() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final String? jsonStr = prefs.getString('cached_prompts_list_v2');
-      if (jsonStr != null && jsonStr.isNotEmpty) {
-        final List<dynamic> decoded = jsonDecode(jsonStr);
-        return decoded.map((p) => Map<String, dynamic>.from(p as Map)).toList();
-      }
-    } catch (_) {}
-    return [];
   }
 }
