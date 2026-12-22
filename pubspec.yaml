@@ -1,7 +1,7 @@
 name: top_prompt
 description: "AI Image Prompt."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.5.0
@@ -9,9 +9,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
-  # State management
-  provider: ^6.1.2
 
   # Networking & caching
   http: ^1.2.2
