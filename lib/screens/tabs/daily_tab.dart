@@ -13,11 +13,14 @@ class DailyTab extends StatefulWidget {
   State<DailyTab> createState() => _DailyTabState();
 }
 
-class _DailyTabState extends State<DailyTab> {
+class _DailyTabState extends State<DailyTab> with AutomaticKeepAliveClientMixin {
   List<Map<String, dynamic>> _allDocs = [];
   Set<String> _favorites = {};
   bool _isLoading = true;
   String? _error;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -55,6 +58,20 @@ class _DailyTabState extends State<DailyTab> {
   }
 
   Future<void> _loadAllPrompts() async {
+    final cached = PromptDataService.cachedPrompts;
+    if (cached != null && cached.isNotEmpty) {
+      final list = List<Map<String, dynamic>>.from(cached)..shuffle();
+      FavoritesService.cachePrompts(list);
+      if (mounted) {
+        setState(() {
+          _allDocs = list;
+          _isLoading = false;
+          _error = null;
+        });
+      }
+      return;
+    }
+
     if (mounted) {
       setState(() {
         _isLoading = true;
@@ -92,7 +109,7 @@ class _DailyTabState extends State<DailyTab> {
     });
 
     try {
-      final all = await PromptDataService.fetchAllPrompts();
+      final all = await PromptDataService.fetchAllPrompts(forceRefresh: true);
       final list = all.isNotEmpty ? all : _allDocs;
       list.shuffle();
 
@@ -120,6 +137,7 @@ class _DailyTabState extends State<DailyTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (_isLoading) {
@@ -142,6 +160,7 @@ class _DailyTabState extends State<DailyTab> {
           favorites: _favorites,
           onToggleFavorite: _toggleFavorite,
           onRefreshFavorites: _loadFavorites,
+          useLoadMoreButton: true,
         ),
       );
     }
@@ -192,13 +211,14 @@ class _DailyTabState extends State<DailyTab> {
     }
 
     return RefreshIndicator(
-      color: const Color(0xFFFF0000),
-      onRefresh: _loadAllPrompts,
+      color: isDark ? Colors.white : const Color(0xFF18181B),
+      onRefresh: _onRefresh,
       child: PinterestGrid(
         docs: filteredDocs,
         favorites: _favorites,
         onToggleFavorite: _toggleFavorite,
         onRefreshFavorites: _loadFavorites,
+        useLoadMoreButton: true,
       ),
     );
   }
