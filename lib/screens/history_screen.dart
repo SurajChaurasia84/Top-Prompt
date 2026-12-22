@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/cached_prompt_image.dart';
 import '../constants/app_theme.dart';
 import '../services/history_service.dart';
 import '../services/favorites_service.dart';
@@ -282,25 +283,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   child: entry.imageUrl.isNotEmpty
                                       ? ClipRRect(
                                           borderRadius: BorderRadius.circular(12),
-                                          child: Image.network(
-                                            entry.imageUrl,
+                                          child: CachedPromptImage(
+                                            imageUrl: entry.imageUrl,
+                                            width: 60,
+                                            height: 60,
                                             fit: BoxFit.cover,
-                                            loadingBuilder: (ctx, child, progress) {
-                                              if (progress == null) return child;
-                                              return const Center(
-                                                child: SizedBox(
-                                                  width: 16,
-                                                  height: 16,
-                                                  child: CircularProgressIndicator(
-                                                    strokeWidth: 1.5,
-                                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                                      Color(0xFFFF0000),
-                                                    ),
-                                                  ),
-                                                ),
-                                              );
-                                            },
-                                            errorBuilder: (ctx, err, st) => Icon(
+                                            errorWidget: Icon(
                                               Icons.assignment_outlined,
                                               color: primaryColor,
                                               size: 24,
