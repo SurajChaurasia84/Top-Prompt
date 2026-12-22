@@ -166,7 +166,7 @@ class DeveloperInfoScreen extends StatelessWidget {
                         size: 14,
                       ),
                       Text(
-                        ' by Top Prompt Team',
+                        ' by Lumen Code',
                         style: TextStyle(
                           color: Colors.grey[500],
                           fontSize: 12,
