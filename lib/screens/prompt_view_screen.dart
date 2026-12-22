@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import '../services/prompt_data_service.dart';
 import '../services/favorites_service.dart';
 import '../services/history_service.dart';
 import 'package:external_app_launcher/external_app_launcher.dart';
 import '../constants/app_theme.dart';
+import '../widgets/cached_prompt_image.dart';
 
 class PromptViewScreen extends StatefulWidget {
   final Map<String, dynamic> data;
@@ -31,10 +33,15 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
   List<Map<String, dynamic>> _suggestedPrompts = [];
   Set<String> _favorites = {};
   bool _isLoadingSuggestions = true;
+  final ScrollController _scrollController = ScrollController();
+  int _suggestionLimit = 10;
+  int _autoLoadCount = 0;
+  bool _isLoadingMoreSuggestions = false;
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     final currentPrompt = {
       'docId': widget.docId,
       ...widget.data,
@@ -49,8 +56,37 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     );
   }
 
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 250) {
+      if (_autoLoadCount < 2 &&
+          _suggestionLimit < _suggestedPrompts.length &&
+          !_isLoadingMoreSuggestions) {
+        _loadMoreSuggestions(isAuto: true);
+      }
+    }
+  }
+
+  void _loadMoreSuggestions({required bool isAuto}) {
+    setState(() {
+      _isLoadingMoreSuggestions = true;
+      if (isAuto) _autoLoadCount++;
+    });
+    Future.delayed(const Duration(milliseconds: 250), () {
+      if (mounted) {
+        setState(() {
+          _suggestionLimit =
+              (_suggestionLimit + 10).clamp(0, _suggestedPrompts.length);
+          _isLoadingMoreSuggestions = false;
+        });
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _scrollController.dispose();
     FavoritesService.favoritesNotifier.removeListener(_onFavoritesChanged);
     _typewriterController.dispose();
     super.dispose();
@@ -116,22 +152,6 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
         setState(() => _isLoadingSuggestions = false);
       }
     }
-  }
-
-  List<Map<String, dynamic>> _getLeftColumnSuggestions() {
-    final left = <Map<String, dynamic>>[];
-    for (var i = 0; i < _suggestedPrompts.length; i++) {
-      if (i.isEven) left.add(_suggestedPrompts[i]);
-    }
-    return left;
-  }
-
-  List<Map<String, dynamic>> _getRightColumnSuggestions() {
-    final right = <Map<String, dynamic>>[];
-    for (var i = 0; i < _suggestedPrompts.length; i++) {
-      if (i.isOdd) right.add(_suggestedPrompts[i]);
-    }
-    return right;
   }
 
   Future<void> _toggleFavorite() async {
@@ -360,11 +380,14 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
             SafeArea(
               top: true,
               bottom: false,
-              child: SingleChildScrollView(
+              child: CustomScrollView(
+                controller: _scrollController,
                 physics: const BouncingScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                   // ── Image ──
                   if (imageUrl.isNotEmpty) ...[
                     Padding(
@@ -383,38 +406,11 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                         },
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(20),
-                          child: Image.network(
-                            imageUrl,
+                          child: CachedPromptImage(
+                            imageUrl: imageUrl,
                             width: double.infinity,
                             fit: BoxFit.fitWidth,
-                            loadingBuilder: (ctx, child, progress) {
-                              if (progress == null) return child;
-                              return Container(
-                                color: isDark
-                                    ? const Color(0xFF2A2A2A)
-                                    : Colors.grey[200],
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 40),
-                                child: Center(
-                                  child: CircularProgressIndicator(
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      isDark ? Colors.white : const Color(0xFF18181B),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                            errorBuilder: (ctx, err, st) => Container(
-                              color: isDark
-                                  ? const Color(0xFF2A2A2A)
-                                  : Colors.grey[200],
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 40),
-                              child: const Center(
-                                child: Icon(Icons.broken_image_outlined,
-                                    size: 48, color: Colors.grey),
-                              ),
-                            ),
+                            placeholderHeight: 280,
                           ),
                         ),
                       ),
@@ -724,71 +720,106 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
               ],
             ),
           ),
-
-          // Suggestions Grid
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: _isLoadingSuggestions
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          isDark ? Colors.white : const Color(0xFF18181B),
-                        ),
-                      ),
+                      ],
                     ),
-                  )
-                : _suggestedPrompts.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24.0),
-                          child: Text(
-                            'No similar prompts found',
-                            style: TextStyle(
-                              color: Colors.grey[500],
-                              fontStyle: FontStyle.italic,
+                  ),
+
+          // Suggestions Grid (Lazy Sliver Masonry)
+          if (_isLoadingSuggestions)
+            SliverToBoxAdapter(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      isDark ? Colors.white : const Color(0xFF18181B),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else if (_suggestedPrompts.isEmpty)
+            SliverToBoxAdapter(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Text(
+                    'No similar prompts found',
+                    style: TextStyle(
+                      color: Colors.grey[500],
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else ...[
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              sliver: SliverMasonryGrid.count(
+                crossAxisCount: 2,
+                mainAxisSpacing: 0,
+                crossAxisSpacing: 5,
+                childCount: _suggestedPrompts.length < _suggestionLimit
+                    ? _suggestedPrompts.length
+                    : _suggestionLimit,
+                itemBuilder: (context, index) {
+                  final doc = _suggestedPrompts[index];
+                  return _SuggestionCard(
+                    doc: doc,
+                    isFavorite: _favorites.contains(doc['docId']),
+                    onToggleFavorite: _toggleSuggestionFavorite,
+                    onRefresh: _loadFavorites,
+                  );
+                },
+              ),
+            ),
+            if (_suggestionLimit < _suggestedPrompts.length)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: _isLoadingMoreSuggestions
+                      ? Center(
+                          child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                isDark ? Colors.white : const Color(0xFF18181B),
+                              ),
                             ),
                           ),
-                        ),
-                      )
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Left column
-                          Expanded(
-                            child: Column(
-                              children: _getLeftColumnSuggestions()
-                                  .map((doc) => _SuggestionCard(
-                                        doc: doc,
-                                        isFavorite: _favorites.contains(doc['docId']),
-                                        onToggleFavorite: _toggleSuggestionFavorite,
-                                        onRefresh: _loadFavorites,
-                                      ))
-                                  .toList(),
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          // Right column
-                          Expanded(
-                            child: Column(
-                              children: _getRightColumnSuggestions()
-                                  .map((doc) => _SuggestionCard(
-                                        doc: doc,
-                                        isFavorite: _favorites.contains(doc['docId']),
-                                        onToggleFavorite: _toggleSuggestionFavorite,
-                                        onRefresh: _loadFavorites,
-                                      ))
-                                  .toList(),
-                            ),
-                          ),
-                        ],
-                      ),
-          ),
-          const SizedBox(height: 30),
+                        )
+                      : _autoLoadCount >= 2
+                          ? Center(
+                              child: ElevatedButton.icon(
+                                onPressed: () => _loadMoreSuggestions(isAuto: false),
+                                icon: const Icon(Icons.add, size: 18),
+                                label: const Text(
+                                  'Load More',
+                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: isDark
+                                      ? const Color(0xFF27272A)
+                                      : const Color(0xFF18181B),
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 11),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(24),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                ),
+              ),
+          ],
+          const SliverToBoxAdapter(child: SizedBox(height: 30)),
         ],
       ),
-    ),
   ),
   // ── Fixed Floating Circular Back Button ──
   Positioned(
@@ -927,41 +958,10 @@ class _SuggestionCard extends StatelessWidget {
         child: Stack(
           children: [
             if (imageUrl.isNotEmpty)
-              Image.network(
-                imageUrl,
+              CachedPromptImage(
+                imageUrl: imageUrl,
                 width: double.infinity,
                 fit: BoxFit.fitWidth,
-                loadingBuilder: (ctx, child, progress) {
-                  if (progress == null) return child;
-                  return Container(
-                    color: isDark
-                        ? const Color(0xFF2A2A2A)
-                        : Colors.grey[100],
-                    padding: const EdgeInsets.symmetric(vertical: 30),
-                    child: Center(
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 1.5,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            isDark ? Colors.white : const Color(0xFF18181B),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-                errorBuilder: (ctx, err, st) => Container(
-                  color: isDark
-                      ? const Color(0xFF2A2A2A)
-                      : Colors.grey[200],
-                  padding: const EdgeInsets.symmetric(vertical: 30),
-                  child: const Center(
-                    child: Icon(Icons.broken_image_outlined,
-                        color: Colors.grey, size: 28),
-                  ),
-                ),
               )
             else
               Container(
@@ -1034,18 +1034,15 @@ class ImagePreviewScreen extends StatelessWidget {
             panEnabled: true,
             scaleEnabled: true,
             child: SizedBox.expand(
-              child: Image.network(
-                imageUrl,
+              child: CachedPromptImage(
+                imageUrl: imageUrl,
                 fit: BoxFit.contain,
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
-                  return const Center(
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                  );
-                },
-                errorBuilder: (context, error, stackTrace) => const Center(
+                placeholder: const Center(
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                ),
+                errorWidget: const Center(
                   child: Icon(
                     Icons.broken_image_outlined,
                     color: Colors.white70,
