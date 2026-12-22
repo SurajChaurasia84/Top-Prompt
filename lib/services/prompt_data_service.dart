@@ -13,13 +13,42 @@ class PromptDataService {
   static const String _promptsUrl =
       'https://raw.githubusercontent.com/SurajChaurasia84/Image-Prompts-Dt/main/prompts.json';
 
+  static List<Map<String, dynamic>>? _memoryCache;
+  static Future<List<Map<String, dynamic>>>? _inFlight;
+  static bool _checkedRemoteThisSession = false;
+
+  /// Synchronous access to in-memory cached prompts (null if not yet loaded).
+  static List<Map<String, dynamic>>? get cachedPrompts => _memoryCache;
+
   /// Primary fetch method called on app open or pull-to-refresh.
-  /// 1. Reads local cached version & prompts.
-  /// 2. Fast network check to version.json (with 3-4s timeout).
-  /// 3. If remote version > local version (or if local cache empty), downloads new prompts.json immediately.
-  /// 4. If remote version == local version or network fails, instantly returns local cached prompts.
-  /// 5. No on-screen sudden mutations while reading.
-  static Future<List<Map<String, dynamic>>> fetchAllPrompts() async {
+  /// 1. Returns in-memory cache immediately if available (unless [forceRefresh] is true).
+  /// 2. Deduplicates concurrent calls via [_inFlight] so version.json is only checked once per session.
+  /// 3. Checks remote version.json and downloads prompts.json only when remote version > local version or cache is empty.
+  static Future<List<Map<String, dynamic>>> fetchAllPrompts({bool forceRefresh = false}) async {
+    if (!forceRefresh) {
+      if (_memoryCache != null && _memoryCache!.isNotEmpty) {
+        return List<Map<String, dynamic>>.from(_memoryCache!);
+      }
+      if (_inFlight != null) {
+        return List<Map<String, dynamic>>.from(await _inFlight!);
+      }
+    }
+
+    final future = _loadPrompts(forceRefresh: forceRefresh);
+    if (!forceRefresh) {
+      _inFlight = future;
+    }
+    try {
+      final result = await future;
+      return List<Map<String, dynamic>>.from(result);
+    } finally {
+      if (_inFlight == future) {
+        _inFlight = null;
+      }
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> _loadPrompts({required bool forceRefresh}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final localVersion = prefs.getInt(_versionKey) ?? 0;
@@ -35,6 +64,11 @@ class PromptDataService {
         } catch (_) {}
       }
 
+      if (!forceRefresh && _checkedRemoteThisSession && localPrompts.isNotEmpty) {
+        _memoryCache = localPrompts;
+        return localPrompts;
+      }
+
       // Check remote version
       int? remoteVersion;
       try {
@@ -45,6 +79,7 @@ class PromptDataService {
           final verData = jsonDecode(verRes.body) as Map<String, dynamic>;
           remoteVersion = verData['version'] as int? ?? 1;
         }
+        _checkedRemoteThisSession = true;
       } catch (_) {}
 
       // If remote version is newer, or local cache is empty: download fresh prompts
@@ -55,14 +90,18 @@ class PromptDataService {
       if (shouldDownloadNew) {
         final freshPrompts = await _fetchRemotePrompts(newVersion: remoteVersion);
         if (freshPrompts.isNotEmpty) {
+          _memoryCache = freshPrompts;
           return freshPrompts;
         }
       }
 
-      // Otherwise return existing local prompts
+      // Otherwise cache and return existing local prompts
+      if (localPrompts.isNotEmpty) {
+        _memoryCache = localPrompts;
+      }
       return localPrompts;
     } catch (_) {
-      return [];
+      return _memoryCache ?? [];
     }
   }
 
