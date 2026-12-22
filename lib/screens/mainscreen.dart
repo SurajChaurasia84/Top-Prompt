@@ -82,6 +82,7 @@ class _MainScreenState extends State<MainScreen> {
           }
         },
         child: Scaffold(
+        extendBody: true,
         appBar: _currentIndex == 3
             ? null
             : AppBar(
@@ -213,30 +214,39 @@ class _MainScreenState extends State<MainScreen> {
             children: screens,
           ),
         ),
-        bottomNavigationBar: Container(
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-            border: Border(
-              top: BorderSide(
+        bottomNavigationBar: Padding(
+          padding: EdgeInsets.fromLTRB(
+            30,
+            0,
+            30,
+            MediaQuery.of(context).padding.bottom + 10,
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(
                 color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
                 width: 1,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.38 : 0.10),
+                  blurRadius: 24,
+                  spreadRadius: 0,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
-          ),
-          padding: EdgeInsets.only(
-            top: 10,
-            bottom: MediaQuery.of(context).padding.bottom + 10,
-            left: 16,
-            right: 16,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildNavItem(0, Icons.home_outlined, Icons.home, 'Home'),
-              _buildNavItem(1, Icons.search_outlined, Icons.search, 'Search'),
-              _buildNavItem(2, Icons.favorite_border, Icons.favorite, 'Saved'),
-              _buildNavItem(3, Icons.grid_view_outlined, Icons.grid_view, 'Menu'),
-            ],
+            child: Row(
+              children: [
+                _buildNavItem(0, Icons.home_outlined, Icons.home, 'Home'),
+                _buildNavItem(1, Icons.search_outlined, Icons.search, 'Search'),
+                _buildNavItem(2, Icons.favorite_border, Icons.favorite, 'Saved'),
+                _buildNavItem(3, Icons.grid_view_outlined, Icons.grid_view, 'Menu'),
+              ],
+            ),
           ),
         ),
       ),
@@ -257,43 +267,51 @@ class _MainScreenState extends State<MainScreen> {
     final activeColor = primaryColor;
     final inactiveColor = isDark ? Colors.grey[400]! : Colors.grey[600]!;
 
-    return InkWell(
-      onTap: () {
-        _stopSearch();
-        setState(() {
-          _currentIndex = index;
-        });
-      },
-      borderRadius: BorderRadius.circular(20),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? primaryColor.withValues(alpha: 0.1)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+    return Expanded(
+      flex: isSelected ? 2 : 1,
+      child: InkWell(
+        onTap: () {
+          _stopSearch();
+          setState(() {
+            _currentIndex = index;
+          });
+        },
+        borderRadius: BorderRadius.circular(28),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? (isDark ? Colors.grey[850] : Colors.grey[300])
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               isSelected ? selectedIcon : unselectedIcon,
               color: isSelected ? activeColor : inactiveColor,
               size: 22,
             ),
-            if (isSelected) ...[
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: TextStyle(
-                  color: activeColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
+              if (isSelected) ...[
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: activeColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
