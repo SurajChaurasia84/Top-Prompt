@@ -30,7 +30,9 @@ class CachedPromptImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
-      fadeInDuration: const Duration(milliseconds: 180),
+      fadeInDuration: Duration.zero,
+      fadeOutDuration: Duration.zero,
+      placeholderFadeInDuration: Duration.zero,
       placeholder: (ctx, url) =>
           placeholder ??
           Container(
