@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/cached_prompt_image.dart';
+import '../widgets/ad_banner_widget.dart';
 import '../constants/app_theme.dart';
 import '../services/history_service.dart';
 import '../services/favorites_service.dart';
@@ -189,13 +190,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
         ],
       ),
       body: SafeArea(
-        child: _isLoading
-            ? const Center(
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF0000)),
-                ),
-              )
-            : _history.isEmpty
+        child: Column(
+          children: [
+            Expanded(
+              child: _isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF0000)),
+                      ),
+                    )
+                  : _history.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -338,6 +342,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       );
                     },
                   ),
+            ),
+            const AdBannerWidget(),
+          ],
+        ),
       ),
     );
   }
