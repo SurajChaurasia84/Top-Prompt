@@ -40,7 +40,6 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
   List<Map<String, dynamic>> _suggestedPrompts = [];
   Set<String> _favorites = {};
   bool _isLoadingSuggestions = true;
-  final ScrollController _scrollController = ScrollController();
   int _suggestionLimit = 10;
   int _autoLoadCount = 0;
   bool _isLoadingMoreSuggestions = false;
@@ -50,7 +49,6 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     super.initState();
     _currentDocId = widget.docId;
     _currentData = widget.data;
-    _scrollController.addListener(_onScroll);
     final currentPrompt = {
       'docId': _currentDocId,
       ..._currentData,
@@ -65,16 +63,16 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     );
   }
 
-  void _onScroll() {
-    if (!_scrollController.hasClients) return;
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 250) {
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification.metrics.pixels >=
+        notification.metrics.maxScrollExtent - 250) {
       if (_autoLoadCount < 2 &&
           _suggestionLimit < _suggestedPrompts.length &&
           !_isLoadingMoreSuggestions) {
         _loadMoreSuggestions(isAuto: true);
       }
     }
+    return false;
   }
 
   void _loadMoreSuggestions({required bool isAuto}) {
@@ -95,7 +93,6 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
 
   @override
   void dispose() {
-    _scrollController.dispose();
     FavoritesService.favoritesNotifier.removeListener(_onFavoritesChanged);
     _typewriterController.dispose();
     super.dispose();
@@ -365,9 +362,6 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
       _loadingApp = null;
       _currentTypedText = "";
     });
-    if (_scrollController.hasClients) {
-      _scrollController.jumpTo(0);
-    }
     _checkFavorite();
   }
 
@@ -414,33 +408,39 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                   _openPreviousSimilarPrompt();
                 }
               },
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 260),
-                transitionBuilder: (child, animation) {
-                  final beginOffset = _swipeNext
-                      ? const Offset(0.18, 0.0)
-                      : const Offset(-0.18, 0.0);
-                  final slide = Tween<Offset>(
-                    begin: beginOffset,
-                    end: Offset.zero,
-                  ).animate(CurvedAnimation(
-                    parent: animation,
-                    curve: Curves.easeOutCubic,
-                  ));
-                  return FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(position: slide, child: child),
-                  );
-                },
-                child: Stack(
-                  key: ValueKey(_currentDocId),
-                  children: [
-            SafeArea(
-              top: true,
-              bottom: false,
-              child: CustomScrollView(
-                controller: _scrollController,
-                physics: const BouncingScrollPhysics(),
+              child: Stack(
+                children: [
+                  ClipRect(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 260),
+                      transitionBuilder: (child, animation) {
+                        if (child.key == ValueKey(_currentDocId)) {
+                          final beginOffset = _swipeNext
+                              ? const Offset(1.0, 0.0)
+                              : const Offset(-1.0, 0.0);
+                          final slide = Tween<Offset>(
+                            begin: beginOffset,
+                            end: Offset.zero,
+                          ).animate(CurvedAnimation(
+                            parent: animation,
+                            curve: Curves.easeOutCubic,
+                          ));
+                          return SlideTransition(position: slide, child: child);
+                        }
+                        return child;
+                      },
+                      child: ColoredBox(
+                        key: ValueKey(_currentDocId),
+                        color: isDark
+                            ? AppColors.darkBackground
+                            : AppColors.lightBackground,
+                        child: SafeArea(
+                          top: true,
+                          bottom: false,
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: _onScrollNotification,
+                          child: CustomScrollView(
+                            physics: const BouncingScrollPhysics(),
                 slivers: [
                   SliverToBoxAdapter(
                     child: Column(
@@ -958,6 +958,10 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
           const SliverToBoxAdapter(child: SizedBox(height: 30)),
         ],
       ),
+    ),
+  ),
+  ),
+  ),
   ),
   // ── Fixed Floating Circular Back Button ──
   Positioned(
@@ -996,7 +1000,6 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     ),
   ),
 ],
-                ),
               ),
             ),
           ),
