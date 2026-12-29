@@ -14,6 +14,13 @@ class AdService {
       ? 'ca-app-pub-2209498185642035/5347395987'
       : 'ca-app-pub-3940256099942544/5224354917';
 
+  static Future<void>? _initFuture;
+
+  /// Lazily initializes MobileAds SDK once before loading any ad.
+  static Future<void> ensureInitialized() {
+    return _initFuture ??= MobileAds.instance.initialize().then((_) {});
+  }
+
   /// Checks active internet connectivity.
   static Future<bool> hasInternet() async {
     try {
@@ -56,6 +63,8 @@ class AdService {
       if (context.mounted) _showNoInternetMessage(context);
       return false;
     }
+
+    await ensureInitialized();
 
     final loadCompleter = Completer<RewardedAd?>();
     bool timedOut = false;
