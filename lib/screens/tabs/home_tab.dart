@@ -110,7 +110,8 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     final pool = List<Map<String, dynamic>>.from(source)..shuffle();
     final featured = pool.take(12).toList();
     final featuredIds = featured.map((d) => d['docId']).toSet();
-    final forYou = source.where((d) => !featuredIds.contains(d['docId'])).toList();
+    final forYou =
+        source.where((d) => !featuredIds.contains(d['docId'])).toList();
     _allDocs = source;
     _featuredDocs = featured;
     _forYouDocs = forYou.isNotEmpty ? forYou : source;
@@ -127,7 +128,8 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     super.dispose();
   }
 
-  Future<void> _handleCategoryClick(String cat, List<Map<String, dynamic>> categoryDocs) async {
+  Future<void> _handleCategoryClick(
+      String cat, List<Map<String, dynamic>> categoryDocs) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -164,7 +166,8 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     });
 
     try {
-      final List<Map<String, dynamic>> all = await PromptDataService.fetchAllPrompts();
+      final List<Map<String, dynamic>> all =
+          await PromptDataService.fetchAllPrompts();
       if (all.isNotEmpty) {
         all.shuffle();
         FavoritesService.cachePrompts(all);
@@ -193,7 +196,8 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     });
 
     try {
-      final List<Map<String, dynamic>> all = await PromptDataService.fetchAllPrompts();
+      final List<Map<String, dynamic>> all =
+          await PromptDataService.fetchAllPrompts();
       final freshList = all.isNotEmpty ? all : _allDocs;
       freshList.shuffle();
 
@@ -270,7 +274,8 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                     onTap: () async {
                       widget.onFilterChange(cat);
                       final categoryDocs = _allDocs.where((d) {
-                        final category = d['category']?.toString().toLowerCase() ?? '';
+                        final category =
+                            d['category']?.toString().toLowerCase() ?? '';
                         return category == cat.toLowerCase();
                       }).toList();
                       await _handleCategoryClick(cat, categoryDocs);
@@ -293,7 +298,9 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isSelected
-                              ? (isDark ? Colors.white : const Color(0xFF18181B))
+                              ? (isDark
+                                  ? Colors.white
+                                  : const Color(0xFF18181B))
                               : (isDark
                                   ? AppColors.darkBorder
                                   : AppColors.lightBorder),
@@ -358,13 +365,15 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                           SizedBox(
                             height: 180,
                             child: ListView.builder(
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
                               scrollDirection: Axis.horizontal,
                               physics: const BouncingScrollPhysics(),
                               itemCount: _featuredDocs.length,
                               itemBuilder: (context, index) {
                                 final doc = _featuredDocs[index];
-                                final isFav = widget.favorites.contains(doc['docId']);
+                                final isFav =
+                                    widget.favorites.contains(doc['docId']);
                                 return TrendingCard(
                                   doc: doc,
                                   isFavorite: isFav,
@@ -455,7 +464,8 @@ class _PinterestGridState extends State<PinterestGrid> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       final canAutoLoad = !widget.useLoadMoreButton || _autoLoadCount < 2;
       if (canAutoLoad && _displayLimit < widget.docs.length && !_isAddingMore) {
         _loadNextBatch(isAuto: true);
@@ -511,7 +521,8 @@ class _PinterestGridState extends State<PinterestGrid> {
                     children: left
                         .map((doc) => PromptCard(
                               doc: doc,
-                              isFavorite: widget.favorites.contains(doc['docId']),
+                              isFavorite:
+                                  widget.favorites.contains(doc['docId']),
                               onToggleFavorite: widget.onToggleFavorite,
                               onRefreshFavorites: widget.onRefreshFavorites,
                             ))
@@ -524,7 +535,8 @@ class _PinterestGridState extends State<PinterestGrid> {
                     children: right
                         .map((doc) => PromptCard(
                               doc: doc,
-                              isFavorite: widget.favorites.contains(doc['docId']),
+                              isFavorite:
+                                  widget.favorites.contains(doc['docId']),
                               onToggleFavorite: widget.onToggleFavorite,
                               onRefreshFavorites: widget.onRefreshFavorites,
                             ))
@@ -561,15 +573,18 @@ class _PinterestGridState extends State<PinterestGrid> {
                             icon: const Icon(Icons.add, size: 18),
                             label: const Text(
                               'Load More',
-                              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w600, fontSize: 13.5),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Theme.of(context).brightness == Brightness.dark
+                              backgroundColor: Theme.of(context).brightness ==
+                                      Brightness.dark
                                   ? const Color(0xFF27272A)
                                   : const Color(0xFF18181B),
                               foregroundColor: Colors.white,
                               elevation: 0,
-                              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 11),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 22, vertical: 11),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(24),
                               ),
@@ -635,8 +650,7 @@ class PromptCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color:
-                  Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -655,12 +669,10 @@ class PromptCard extends StatelessWidget {
             else
               Container(
                 height: 120,
-                color: isDark
-                    ? const Color(0xFF2A2A2A)
-                    : Colors.grey[200],
+                color: isDark ? const Color(0xFF2A2A2A) : Colors.grey[200],
                 child: const Center(
-                  child: Icon(Icons.image_outlined,
-                      color: Colors.grey, size: 28),
+                  child:
+                      Icon(Icons.image_outlined, color: Colors.grey, size: 28),
                 ),
               ),
 
@@ -682,9 +694,7 @@ class PromptCard extends StatelessWidget {
                     transitionBuilder: (child, anim) =>
                         ScaleTransition(scale: anim, child: child),
                     child: Icon(
-                      isFavorite
-                          ? Icons.favorite
-                          : Icons.favorite_border,
+                      isFavorite ? Icons.favorite : Icons.favorite_border,
                       key: ValueKey(isFavorite),
                       size: 18,
                       color: isFavorite ? Colors.red : Colors.white,
@@ -761,7 +771,8 @@ class TrendingCard extends StatelessWidget {
                         imageUrl: imageUrl,
                         fit: BoxFit.cover,
                         errorWidget: Container(
-                          color: isDark ? AppColors.darkSurface : Colors.grey[200],
+                          color:
+                              isDark ? AppColors.darkSurface : Colors.grey[200],
                           child: Icon(
                             Icons.image_outlined,
                             color: isDark ? Colors.grey[700] : Colors.grey[400],
@@ -770,7 +781,8 @@ class TrendingCard extends StatelessWidget {
                         ),
                       )
                     : Container(
-                        color: isDark ? AppColors.darkSurface : Colors.grey[200],
+                        color:
+                            isDark ? AppColors.darkSurface : Colors.grey[200],
                         child: Icon(
                           Icons.image_outlined,
                           color: isDark ? Colors.grey[700] : Colors.grey[400],
