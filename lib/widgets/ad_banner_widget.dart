@@ -34,6 +34,9 @@ class _AdBannerWidgetState extends State<AdBannerWidget>
   }
 
   Future<void> _loadAdaptiveBanner() async {
+    await AdService.ensureInitialized();
+    if (!mounted) return;
+
     final width = MediaQuery.sizeOf(context).width.truncate();
     final AdSize? adaptiveSize =
         await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(width);
