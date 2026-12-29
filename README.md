@@ -1,7 +1,7 @@
 # 🚀 Top Prompt - AI Photo & Image Prompts
 
 <div align="center">
-  <img src="assets/icon.png" width="100" height="100" alt="Top Prompt Icon" style="border-radius: 22px;" />
+  <img src="assets/icon.png" width="100" height="100" alt="Top Prompt Icon" style="border-radius: 50%;" />
   <br />
   <h3>Curated, High-Converting Prompts for Photorealistic AI Image Generation</h3>
   <p>Seamlessly discover, customize, copy, and try prompts across ChatGPT, Google Gemini, Midjourney, Bing DALL-E, and more.</p>
