@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/app_theme.dart';
+import '../widgets/ad_banner_widget.dart';
 
 class HowToUseScreen extends StatelessWidget {
   const HowToUseScreen({super.key});
@@ -65,7 +66,10 @@ class HowToUseScreen extends StatelessWidget {
         ),
       ),
       body: SafeArea(
-        child: ListView(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           children: [
@@ -123,6 +127,10 @@ class HowToUseScreen extends StatelessWidget {
             ],
 
             const SizedBox(height: 40),
+          ],
+        ),
+            ),
+            const AdBannerWidget(),
           ],
         ),
       ),
