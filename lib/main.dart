@@ -4,21 +4,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'constants/app_theme.dart';
 import 'screens/mainscreen.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  MobileAds.instance.initialize();
-  
-  final prefs = await SharedPreferences.getInstance();
-  final String? savedTheme = prefs.getString('theme_mode');
-  ThemeMode initialTheme = ThemeMode.system;
-  if (savedTheme == 'dark') {
-    initialTheme = ThemeMode.dark;
-  } else if (savedTheme == 'light') {
-    initialTheme = ThemeMode.light;
-  }
-  MyApp.themeNotifier.value = initialTheme;
-
   runApp(const MyApp());
+
+  // Defer theme lookup & AdMob init until after the first frame renders.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _initAfterFirstFrame();
+  });
+}
+
+Future<void> _initAfterFirstFrame() async {
+  MobileAds.instance.initialize();
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final String? savedTheme = prefs.getString('theme_mode');
+    ThemeMode initialTheme = ThemeMode.system;
+    if (savedTheme == 'dark') {
+      initialTheme = ThemeMode.dark;
+    } else if (savedTheme == 'light') {
+      initialTheme = ThemeMode.light;
+    }
+    if (MyApp.themeNotifier.value != initialTheme) {
+      MyApp.themeNotifier.value = initialTheme;
+    }
+  } catch (_) {}
 }
 
 class MyApp extends StatefulWidget {
