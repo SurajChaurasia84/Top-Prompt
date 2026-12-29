@@ -168,7 +168,7 @@ class DeveloperInfoScreen extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        'Explore more apps by Lumen Code',
+                                        'Explore our apps on Play Store',
                                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                               color: Colors.grey[500],
                                             ),
