@@ -193,7 +193,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     });
 
     try {
-      final List<Map<String, dynamic>> all = await PromptDataService.fetchAllPrompts(forceRefresh: true);
+      final List<Map<String, dynamic>> all = await PromptDataService.fetchAllPrompts();
       final freshList = all.isNotEmpty ? all : _allDocs;
       freshList.shuffle();
 
