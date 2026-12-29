@@ -238,15 +238,18 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
       );
     }
 
-    // Build category chip list
-    final Set<String> categorySet = {'Trending'};
+    // Build deduplicated category chip list from both `category` and `categories`
+    final List<String> cats = [];
+    final Set<String> seenLower = {'trending'};
     for (final doc in _allDocs) {
-      final category = doc['category'] as String?;
-      if (category != null && category.isNotEmpty) categorySet.add(category);
+      for (final category in PromptDataService.extractCategories(doc)) {
+        final lower = category.toLowerCase();
+        if (seenLower.add(lower)) {
+          cats.add(category);
+        }
+      }
     }
-    final cats = categorySet.toList();
-    cats.remove('Trending');
-    cats.sort();
+    cats.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     cats.insert(0, 'Trending');
 
     final filtered = _forYouDocs;
@@ -273,10 +276,14 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                   return GestureDetector(
                     onTap: () async {
                       widget.onFilterChange(cat);
+                      final targetLower = cat.toLowerCase();
+                      final seenIds = <String>{};
                       final categoryDocs = _allDocs.where((d) {
-                        final category =
-                            d['category']?.toString().toLowerCase() ?? '';
-                        return category == cat.toLowerCase();
+                        final docId = d['docId']?.toString() ?? '';
+                        final matches = PromptDataService.extractCategories(d)
+                            .any((c) => c.toLowerCase() == targetLower);
+                        if (!matches) return false;
+                        return docId.isEmpty || seenIds.add(docId);
                       }).toList();
                       await _handleCategoryClick(cat, categoryDocs);
                       if (mounted) {
@@ -629,9 +636,7 @@ class PromptCard extends StatelessWidget {
     final imageUrl = (doc['imageUrl'] as String?)?.trim() ?? '';
 
     // Build data map without the 'docId'/'category' helper fields
-    final data = Map<String, dynamic>.from(doc)
-      ..remove('docId')
-      ..remove('category');
+    final data = Map<String, dynamic>.from(doc)..remove('docId');
 
     return GestureDetector(
       onTap: () async {
@@ -733,9 +738,7 @@ class TrendingCard extends StatelessWidget {
     final imageUrl = (doc['imageUrl'] as String?)?.trim() ?? '';
     final title = (doc['title'] as String?)?.trim() ?? 'Untitled';
 
-    final data = Map<String, dynamic>.from(doc)
-      ..remove('docId')
-      ..remove('category');
+    final data = Map<String, dynamic>.from(doc)..remove('docId');
 
     return GestureDetector(
       onTap: () async {
