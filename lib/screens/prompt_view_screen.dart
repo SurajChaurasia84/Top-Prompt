@@ -123,16 +123,23 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     setState(() => _isLoadingSuggestions = true);
 
     try {
-      final currentCategory = (widget.data['category'] as String?)?.trim().toLowerCase() ?? '';
+      final currentCats = PromptDataService.extractCategories(widget.data)
+          .map((c) => c.toLowerCase())
+          .toSet();
       final all = FavoritesService.getCachedPrompts().isNotEmpty
           ? FavoritesService.getCachedPrompts()
           : await PromptDataService.fetchAllPrompts();
 
       final List<Map<String, dynamic>> suggestions = [];
+      final Set<String> seenIds = {};
       for (final doc in all) {
-        if (doc['docId'] == widget.docId) continue;
-        final docCat = (doc['category'] ?? '').toString().toLowerCase();
-        if (currentCategory.isEmpty || docCat == currentCategory) {
+        final docId = doc['docId']?.toString() ?? '';
+        if (docId == widget.docId || (docId.isNotEmpty && !seenIds.add(docId))) {
+          continue;
+        }
+        final docCats = PromptDataService.extractCategories(doc)
+            .map((c) => c.toLowerCase());
+        if (currentCats.isEmpty || docCats.any(currentCats.contains)) {
           suggestions.add(doc);
         }
       }
@@ -927,9 +934,7 @@ class _SuggestionCard extends StatelessWidget {
     final docId = doc['docId'] as String;
     final imageUrl = (doc['imageUrl'] as String?)?.trim() ?? '';
 
-    final data = Map<String, dynamic>.from(doc)
-      ..remove('docId')
-      ..remove('category');
+    final data = Map<String, dynamic>.from(doc)..remove('docId');
 
     return GestureDetector(
       onTap: () async {
