@@ -5,6 +5,7 @@ import '../how_to_use_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../constants/app_theme.dart';
+import '../../widgets/ad_banner_widget.dart';
 
 class MenuTab extends StatelessWidget {
   final ThemeMode themeMode;
@@ -122,7 +123,9 @@ class MenuTab extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            const AdBannerWidget(),
+            const SizedBox(height: 12),
 
             // Card 2
             Container(
