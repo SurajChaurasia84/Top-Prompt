@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import '../../constants/app_theme.dart';
 import '../../services/prompt_data_service.dart';
 import '../prompt_view_screen.dart';
@@ -498,16 +499,9 @@ class _PinterestGridState extends State<PinterestGrid> {
 
   @override
   Widget build(BuildContext context) {
-    final displayedDocs = widget.docs.take(_displayLimit).toList();
-    final left = <Map<String, dynamic>>[];
-    final right = <Map<String, dynamic>>[];
-    for (var i = 0; i < displayedDocs.length; i++) {
-      if (i.isEven) {
-        left.add(displayedDocs[i]);
-      } else {
-        right.add(displayedDocs[i]);
-      }
-    }
+    final displayedCount = _displayLimit < widget.docs.length
+        ? _displayLimit
+        : widget.docs.length;
 
     return CustomScrollView(
       controller: _scrollController,
@@ -519,39 +513,20 @@ class _PinterestGridState extends State<PinterestGrid> {
           ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(3, 4, 3, 20),
-          sliver: SliverToBoxAdapter(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    children: left
-                        .map((doc) => PromptCard(
-                              doc: doc,
-                              isFavorite:
-                                  widget.favorites.contains(doc['docId']),
-                              onToggleFavorite: widget.onToggleFavorite,
-                              onRefreshFavorites: widget.onRefreshFavorites,
-                            ))
-                        .toList(),
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Column(
-                    children: right
-                        .map((doc) => PromptCard(
-                              doc: doc,
-                              isFavorite:
-                                  widget.favorites.contains(doc['docId']),
-                              onToggleFavorite: widget.onToggleFavorite,
-                              onRefreshFavorites: widget.onRefreshFavorites,
-                            ))
-                        .toList(),
-                  ),
-                ),
-              ],
-            ),
+          sliver: SliverMasonryGrid.count(
+            crossAxisCount: 2,
+            mainAxisSpacing: 0,
+            crossAxisSpacing: 5,
+            childCount: displayedCount,
+            itemBuilder: (context, index) {
+              final doc = widget.docs[index];
+              return PromptCard(
+                doc: doc,
+                isFavorite: widget.favorites.contains(doc['docId']),
+                onToggleFavorite: widget.onToggleFavorite,
+                onRefreshFavorites: widget.onRefreshFavorites,
+              );
+            },
           ),
         ),
         if (_displayLimit < widget.docs.length)
