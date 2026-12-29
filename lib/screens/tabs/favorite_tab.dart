@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import '../../services/prompt_data_service.dart';
 import '../../services/favorites_service.dart';
 import '../prompt_view_screen.dart';
@@ -198,17 +199,6 @@ class _FavoriteTabState extends State<FavoriteTab> {
       );
     }
 
-    // Pinterest-style 2-column grid
-    final left = <Map<String, dynamic>>[];
-    final right = <Map<String, dynamic>>[];
-    for (var i = 0; i < _favoriteItems.length; i++) {
-      if (i.isEven) {
-        left.add(_favoriteItems[i]);
-      } else {
-        right.add(_favoriteItems[i]);
-      }
-    }
-
     return RefreshIndicator(
       color: const Color(0xFFFF0000),
       onRefresh: _loadFavorites,
@@ -217,35 +207,18 @@ class _FavoriteTabState extends State<FavoriteTab> {
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(3, 8, 3, 100),
-            sliver: SliverToBoxAdapter(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      children: left
-                          .map((item) => _FavCard(
-                                item: item,
-                                onRemove: _removeFavorite,
-                                onRefresh: _loadFavorites,
-                              ))
-                          .toList(),
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: Column(
-                      children: right
-                          .map((item) => _FavCard(
-                                item: item,
-                                onRemove: _removeFavorite,
-                                onRefresh: _loadFavorites,
-                              ))
-                          .toList(),
-                    ),
-                  ),
-                ],
-              ),
+            sliver: SliverMasonryGrid.count(
+              crossAxisCount: 2,
+              mainAxisSpacing: 0,
+              crossAxisSpacing: 5,
+              childCount: _favoriteItems.length,
+              itemBuilder: (context, index) {
+                return _FavCard(
+                  item: _favoriteItems[index],
+                  onRemove: _removeFavorite,
+                  onRefresh: _loadFavorites,
+                );
+              },
             ),
           ),
         ],
