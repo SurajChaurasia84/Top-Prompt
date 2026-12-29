@@ -25,11 +25,19 @@ class CategoryPromptsScreen extends StatefulWidget {
 
 class _CategoryPromptsScreenState extends State<CategoryPromptsScreen> {
   Set<String> _localFavorites = {};
+  List<Map<String, dynamic>> _shuffledDocs = [];
 
   @override
   void initState() {
     super.initState();
     _localFavorites = Set.from(widget.favorites);
+    _shuffledDocs = List<Map<String, dynamic>>.from(widget.docs)..shuffle();
+  }
+
+  Future<void> _onRefresh() async {
+    setState(() {
+      _shuffledDocs = List<Map<String, dynamic>>.from(_shuffledDocs)..shuffle();
+    });
   }
 
   @override
@@ -66,7 +74,7 @@ class _CategoryPromptsScreenState extends State<CategoryPromptsScreen> {
         ),
       ),
       body: SafeArea(
-        child: widget.docs.isEmpty
+        child: _shuffledDocs.isEmpty
             ? Center(
                 child: Text(
                   'No prompts in this category',
@@ -76,11 +84,15 @@ class _CategoryPromptsScreenState extends State<CategoryPromptsScreen> {
                   ),
                 ),
               )
-            : PinterestGrid(
-                docs: widget.docs,
-                favorites: _localFavorites,
-                onToggleFavorite: _toggleFavorite,
-                onRefreshFavorites: widget.onRefreshFavorites,
+            : RefreshIndicator(
+                color: isDark ? Colors.white : const Color(0xFF18181B),
+                onRefresh: _onRefresh,
+                child: PinterestGrid(
+                  docs: _shuffledDocs,
+                  favorites: _localFavorites,
+                  onToggleFavorite: _toggleFavorite,
+                  onRefreshFavorites: widget.onRefreshFavorites,
+                ),
               ),
       ),
     );

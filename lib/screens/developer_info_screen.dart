@@ -5,10 +5,30 @@ import '../constants/app_theme.dart';
 class DeveloperInfoScreen extends StatelessWidget {
   const DeveloperInfoScreen({super.key});
 
+  Future<void> _openDeveloperPage(BuildContext context) async {
+    final Uri marketUri = Uri.parse('market://search?q=pub:Lumen+Code');
+    final Uri webUri = Uri.parse('https://play.google.com/store/apps/developer?id=Lumen+Code');
+    try {
+      if (await canLaunchUrl(marketUri)) {
+        await launchUrl(marketUri, mode: LaunchMode.externalApplication);
+      } else {
+        await launchUrl(webUri, mode: LaunchMode.externalApplication);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not open Google Play Store.'),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _contactUs(BuildContext context) async {
     final Uri emailLaunchUri = Uri(
       scheme: 'mailto',
-      path: 'topprompt.app@gmail.com',
+      path: 'contact.appsinfo@gmail.com',
       queryParameters: {
         'subject': 'Support & Feedback - Top Prompt',
       },
@@ -118,6 +138,54 @@ class DeveloperInfoScreen extends StatelessWidget {
                             ),
                       ),
                       const SizedBox(height: 28),
+                      // More from Lumen Code
+                      Material(
+                        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          onTap: () => _openDeveloperPage(context),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'More from Us',
+                                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Explore more apps by Lumen Code',
+                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                              color: Colors.grey[500],
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: Colors.grey[500],
+                                  size: 22,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
