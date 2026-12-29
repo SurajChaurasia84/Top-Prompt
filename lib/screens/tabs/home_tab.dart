@@ -259,101 +259,171 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
 
     final filtered = _forYouDocs;
 
-    return RefreshIndicator(
-      color: isDark ? Colors.white : const Color(0xFF18181B),
-      onRefresh: _onRefresh,
-      child: Column(
+    final bgColor =
+        isDark ? AppColors.darkBackground : AppColors.lightBackground;
+
+    final chipsBar = Container(
+      color: bgColor,
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      alignment: Alignment.centerLeft,
+      child: SizedBox(
+        height: 30,
+        child: ListView.builder(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          itemCount: cats.length,
+          itemBuilder: (context, index) {
+            final cat = cats[index];
+            final isSelected = widget.activeFilter.isNotEmpty &&
+                cat.toLowerCase() == widget.activeFilter.toLowerCase();
+            return GestureDetector(
+              onTap: () async {
+                widget.onFilterChange(cat);
+                final targetLower = cat.toLowerCase();
+                final seenIds = <String>{};
+                final categoryDocs = _allDocs.where((d) {
+                  final docId = d['docId']?.toString() ?? '';
+                  final matches = PromptDataService.extractCategories(d)
+                      .any((c) => c.toLowerCase() == targetLower);
+                  if (!matches) return false;
+                  return docId.isEmpty || seenIds.add(docId);
+                }).toList();
+                await _handleCategoryClick(cat, categoryDocs);
+                if (mounted) {
+                  widget.onFilterChange('');
+                }
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: const EdgeInsets.only(right: 6),
+                alignment: Alignment.center,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? (isDark ? Colors.white : const Color(0xFF18181B))
+                      : (isDark
+                          ? AppColors.darkSurface
+                          : AppColors.lightSurface),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isSelected
+                        ? (isDark ? Colors.white : const Color(0xFF18181B))
+                        : (isDark
+                            ? AppColors.darkBorder
+                            : AppColors.lightBorder),
+                    width: 1,
+                  ),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.15),
+                            blurRadius: 4,
+                            offset: const Offset(0, 1.5),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Text(
+                  cat,
+                  style: TextStyle(
+                    color: isSelected
+                        ? (isDark ? const Color(0xFF111111) : Colors.white)
+                        : (isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary),
+                    fontSize: 11.5,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+
+    final homeAppBar = SliverAppBar(
+      floating: true,
+      snap: true,
+      pinned: false,
+      backgroundColor: bgColor,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // ── Category chips ──
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4.0),
-            child: SizedBox(
-              height: 30,
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                itemCount: cats.length,
-                itemBuilder: (context, index) {
-                  final cat = cats[index];
-                  final isSelected = widget.activeFilter.isNotEmpty &&
-                      cat.toLowerCase() == widget.activeFilter.toLowerCase();
-                  return GestureDetector(
-                    onTap: () async {
-                      widget.onFilterChange(cat);
-                      final targetLower = cat.toLowerCase();
-                      final seenIds = <String>{};
-                      final categoryDocs = _allDocs.where((d) {
-                        final docId = d['docId']?.toString() ?? '';
-                        final matches = PromptDataService.extractCategories(d)
-                            .any((c) => c.toLowerCase() == targetLower);
-                        if (!matches) return false;
-                        return docId.isEmpty || seenIds.add(docId);
-                      }).toList();
-                      await _handleCategoryClick(cat, categoryDocs);
-                      if (mounted) {
-                        widget.onFilterChange('');
-                      }
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      margin: const EdgeInsets.only(right: 6),
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? (isDark ? Colors.white : const Color(0xFF18181B))
-                            : (isDark
-                                ? AppColors.darkSurface
-                                : AppColors.lightSurface),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isSelected
-                              ? (isDark
-                                  ? Colors.white
-                                  : const Color(0xFF18181B))
-                              : (isDark
-                                  ? AppColors.darkBorder
-                                  : AppColors.lightBorder),
-                          width: 1,
-                        ),
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.15),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 1.5),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Text(
-                        cat,
-                        style: TextStyle(
-                          color: isSelected
-                              ? (isDark
-                                  ? const Color(0xFF111111)
-                                  : Colors.white)
-                              : (isDark
-                                  ? AppColors.darkTextPrimary
-                                  : AppColors.lightTextPrimary),
-                          fontSize: 11.5,
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  );
-                },
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(
+                    alpha: isDark ? 0.35 : 0.08,
+                  ),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                'assets/icon.png',
+                fit: BoxFit.cover,
+                errorBuilder: (ctx, err, st) => Container(
+                  color: isDark
+                      ? const Color(0xFF27272A)
+                      : const Color(0xFF18181B),
+                  child: const Icon(
+                    Icons.auto_awesome,
+                    color: Colors.white,
+                    size: 18,
+                  ),
+                ),
               ),
             ),
           ),
+          const SizedBox(width: 10),
+          Text(
+            'Top Prompt',
+            style: TextStyle(
+              fontFamily: 'Montserrat',
+              fontWeight: FontWeight.w800,
+              fontSize: 19.5,
+              letterSpacing: -0.4,
+              color: isDark ? Colors.white : const Color(0xFF18181B),
+            ),
+          ),
+        ],
+      ),
+    );
 
-          // ── Grid ──
-          Expanded(
-            child: filtered.isEmpty
-                ? Center(
+    final pinnedChips = SliverPersistentHeader(
+      pinned: true,
+      delegate: _CategoryChipsHeaderDelegate(
+        height: 38,
+        child: chipsBar,
+      ),
+    );
+
+    return RefreshIndicator(
+      color: isDark ? Colors.white : const Color(0xFF18181B),
+      onRefresh: _onRefresh,
+      child: filtered.isEmpty
+          ? CustomScrollView(
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
+              slivers: [
+                homeAppBar,
+                pinnedChips,
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
                     child: Text(
                       'No prompts in this category',
                       style: TextStyle(
@@ -361,66 +431,96 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                         fontStyle: FontStyle.italic,
                       ),
                     ),
-                  )
-                : PinterestGrid(
-                    docs: filtered,
-                    favorites: widget.favorites,
-                    onToggleFavorite: widget.onToggleFavorite,
-                    onRefreshFavorites: widget.onRefreshFavorites,
-                    header: () {
-                      if (_featuredDocs.isEmpty) return null;
-
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 4),
-                          SizedBox(
-                            height: 180,
-                            child: ListView.builder(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 4),
-                              scrollDirection: Axis.horizontal,
-                              physics: const BouncingScrollPhysics(),
-                              itemCount: _featuredDocs.length,
-                              itemBuilder: (context, index) {
-                                final doc = _featuredDocs[index];
-                                final isFav =
-                                    widget.favorites.contains(doc['docId']);
-                                return TrendingCard(
-                                  doc: doc,
-                                  isFavorite: isFav,
-                                  onToggleFavorite: widget.onToggleFavorite,
-                                  onRefreshFavorites: widget.onRefreshFavorites,
-                                );
-                              },
-                            ),
-                          ),
-                          const AdBannerWidget(
-                            margin: EdgeInsets.only(top: 10),
-                          ),
-                          const SizedBox(height: 12),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Text(
-                              'For You',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF1E1E1E),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                        ],
-                      );
-                    }(),
                   ),
-          ),
-        ],
-      ),
+                ),
+              ],
+            )
+          : PinterestGrid(
+              docs: filtered,
+              favorites: widget.favorites,
+              onToggleFavorite: widget.onToggleFavorite,
+              onRefreshFavorites: widget.onRefreshFavorites,
+              topSlivers: [
+                homeAppBar,
+                pinnedChips,
+              ],
+              header: () {
+                if (_featuredDocs.isEmpty) return null;
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 4),
+                    SizedBox(
+                      height: 180,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: _featuredDocs.length,
+                        itemBuilder: (context, index) {
+                          final doc = _featuredDocs[index];
+                          final isFav =
+                              widget.favorites.contains(doc['docId']);
+                          return TrendingCard(
+                            doc: doc,
+                            isFavorite: isFav,
+                            onToggleFavorite: widget.onToggleFavorite,
+                            onRefreshFavorites: widget.onRefreshFavorites,
+                          );
+                        },
+                      ),
+                    ),
+                    const AdBannerWidget(
+                      margin: EdgeInsets.only(top: 10),
+                    ),
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        'For You',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF1E1E1E),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                );
+              }(),
+            ),
     );
+  }
+}
+
+class _CategoryChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final double height;
+  final Widget child;
+
+  _CategoryChipsHeaderDelegate({
+    required this.height,
+    required this.child,
+  });
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(
+      BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return SizedBox(height: height, child: child);
+  }
+
+  @override
+  bool shouldRebuild(covariant _CategoryChipsHeaderDelegate oldDelegate) {
+    return height != oldDelegate.height || child != oldDelegate.child;
   }
 }
 
@@ -432,6 +532,7 @@ class PinterestGrid extends StatefulWidget {
   final Future<void> Function(String docId) onToggleFavorite;
   final VoidCallback onRefreshFavorites;
   final Widget? header;
+  final List<Widget> topSlivers;
   final bool useLoadMoreButton;
 
   const PinterestGrid({
@@ -441,6 +542,7 @@ class PinterestGrid extends StatefulWidget {
     required this.onToggleFavorite,
     required this.onRefreshFavorites,
     this.header,
+    this.topSlivers = const [],
     this.useLoadMoreButton = false,
   });
 
@@ -514,6 +616,7 @@ class _PinterestGridState extends State<PinterestGrid> {
       controller: _scrollController,
       physics: const BouncingScrollPhysics(),
       slivers: [
+        ...widget.topSlivers,
         if (widget.header != null)
           SliverToBoxAdapter(
             child: widget.header!,
