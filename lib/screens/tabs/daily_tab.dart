@@ -109,7 +109,7 @@ class _DailyTabState extends State<DailyTab> with AutomaticKeepAliveClientMixin 
     });
 
     try {
-      final all = await PromptDataService.fetchAllPrompts(forceRefresh: true);
+      final all = await PromptDataService.fetchAllPrompts();
       final list = all.isNotEmpty ? all : _allDocs;
       list.shuffle();
 
