@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_theme.dart';
 import 'tabs/home_tab.dart';
 import '../services/favorites_service.dart';
+import '../widgets/ad_banner_widget.dart';
 
 class CategoryPromptsScreen extends StatefulWidget {
   final String categoryName;
@@ -74,26 +75,33 @@ class _CategoryPromptsScreenState extends State<CategoryPromptsScreen> {
         ),
       ),
       body: SafeArea(
-        child: _shuffledDocs.isEmpty
-            ? Center(
-                child: Text(
-                  'No prompts in this category',
-                  style: TextStyle(
-                    color: Colors.grey[500],
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              )
-            : RefreshIndicator(
-                color: isDark ? Colors.white : const Color(0xFF18181B),
-                onRefresh: _onRefresh,
-                child: PinterestGrid(
-                  docs: _shuffledDocs,
-                  favorites: _localFavorites,
-                  onToggleFavorite: _toggleFavorite,
-                  onRefreshFavorites: widget.onRefreshFavorites,
-                ),
-              ),
+        child: Column(
+          children: [
+            Expanded(
+              child: _shuffledDocs.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No prompts in this category',
+                        style: TextStyle(
+                          color: Colors.grey[500],
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      color: isDark ? Colors.white : const Color(0xFF18181B),
+                      onRefresh: _onRefresh,
+                      child: PinterestGrid(
+                        docs: _shuffledDocs,
+                        favorites: _localFavorites,
+                        onToggleFavorite: _toggleFavorite,
+                        onRefreshFavorites: widget.onRefreshFavorites,
+                      ),
+                    ),
+            ),
+            const AdBannerWidget(),
+          ],
+        ),
       ),
     );
   }
