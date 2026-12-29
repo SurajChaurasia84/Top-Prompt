@@ -4,9 +4,11 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import '../services/prompt_data_service.dart';
 import '../services/favorites_service.dart';
 import '../services/history_service.dart';
+import '../services/ad_service.dart';
 import 'package:external_app_launcher/external_app_launcher.dart';
 import '../constants/app_theme.dart';
 import '../widgets/cached_prompt_image.dart';
+import '../widgets/ad_banner_widget.dart';
 
 class PromptViewScreen extends StatefulWidget {
   final Map<String, dynamic> data;
@@ -23,10 +25,15 @@ class PromptViewScreen extends StatefulWidget {
 }
 
 class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerProviderStateMixin {
+  late String _currentDocId;
+  late Map<String, dynamic> _currentData;
+  bool _swipeNext = true;
   bool _isFavorite = false;
   bool _isGenerating = false;
+  bool _isUnlocked = false;
   bool _showPrompt = false;
   bool _isCopied = false;
+  String? _loadingApp;
   late AnimationController _typewriterController;
   String _currentTypedText = "";
 
@@ -41,10 +48,12 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
   @override
   void initState() {
     super.initState();
+    _currentDocId = widget.docId;
+    _currentData = widget.data;
     _scrollController.addListener(_onScroll);
     final currentPrompt = {
-      'docId': widget.docId,
-      ...widget.data,
+      'docId': _currentDocId,
+      ..._currentData,
     };
     FavoritesService.cachePrompts([currentPrompt]);
     FavoritesService.favoritesNotifier.addListener(_onFavoritesChanged);
@@ -96,14 +105,14 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     if (mounted) {
       final notifierValue = FavoritesService.favoritesNotifier.value;
       setState(() {
-        _isFavorite = notifierValue.contains(widget.docId);
+        _isFavorite = notifierValue.contains(_currentDocId);
         _favorites = notifierValue;
       });
     }
   }
 
   Future<void> _checkFavorite() async {
-    final fav = await FavoritesService.isFavorite(widget.docId);
+    final fav = await FavoritesService.isFavorite(_currentDocId);
     if (mounted) setState(() => _isFavorite = fav);
   }
 
@@ -123,7 +132,7 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     setState(() => _isLoadingSuggestions = true);
 
     try {
-      final currentCats = PromptDataService.extractCategories(widget.data)
+      final currentCats = PromptDataService.extractCategories(_currentData)
           .map((c) => c.toLowerCase())
           .toSet();
       final all = FavoritesService.getCachedPrompts().isNotEmpty
@@ -134,7 +143,7 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
       final Set<String> seenIds = {};
       for (final doc in all) {
         final docId = doc['docId']?.toString() ?? '';
-        if (docId == widget.docId || (docId.isNotEmpty && !seenIds.add(docId))) {
+        if (docId == _currentDocId || (docId.isNotEmpty && !seenIds.add(docId))) {
           continue;
         }
         final docCats = PromptDataService.extractCategories(doc)
@@ -162,8 +171,8 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
   }
 
   Future<void> _toggleFavorite() async {
-    await FavoritesService.toggleFavorite(widget.docId);
-    final fav = await FavoritesService.isFavorite(widget.docId);
+    await FavoritesService.toggleFavorite(_currentDocId);
+    final fav = await FavoritesService.isFavorite(_currentDocId);
     if (mounted) {
       setState(() => _isFavorite = fav);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -219,7 +228,7 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
   }
 
   Future<void> _generatePrompt() async {
-    if (_isGenerating) return;
+    if (_isGenerating || _loadingApp != null) return;
 
     setState(() {
       _isGenerating = true;
@@ -229,10 +238,24 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
 
     _typewriterController.reset();
 
-    // Simulate prompt generation processing/loading
-    await Future.delayed(const Duration(milliseconds: 1500));
+    if (!_isUnlocked) {
+      final unlocked = await AdService.showRewardedAd(
+        context: context,
+        onRewardEarned: () {
+          _isUnlocked = true;
+        },
+      );
+      if (!unlocked || !mounted) {
+        if (mounted) {
+          setState(() {
+            _isGenerating = false;
+          });
+        }
+        return;
+      }
+    }
 
-    final prompt = widget.data['prompt'] as String? ?? '';
+    final prompt = _currentData['prompt'] as String? ?? '';
 
     if (mounted) {
       setState(() {
@@ -268,7 +291,7 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
   }
 
   Future<void> _handleCopyPrompt(String imageUrl) async {
-    final prompt = widget.data['prompt'] as String? ?? '';
+    final prompt = _currentData['prompt'] as String? ?? '';
     await Clipboard.setData(ClipboardData(text: prompt));
     await HistoryService.saveToHistory(prompt, imageUrl: imageUrl);
     if (mounted) {
@@ -297,7 +320,27 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     required String appName,
     required String imageUrl,
   }) async {
-    final prompt = widget.data['prompt'] as String? ?? '';
+    if (_isGenerating || _loadingApp != null) return;
+
+    if (!_isUnlocked) {
+      setState(() => _loadingApp = appName);
+      bool unlocked = false;
+      try {
+        unlocked = await AdService.showRewardedAd(
+          context: context,
+          onRewardEarned: () {
+            _isUnlocked = true;
+          },
+        );
+      } finally {
+        if (mounted) {
+          setState(() => _loadingApp = null);
+        }
+      }
+      if (!unlocked || !mounted) return;
+    }
+
+    final prompt = _currentData['prompt'] as String? ?? '';
     await Clipboard.setData(ClipboardData(text: prompt));
     await HistoryService.saveToHistory(prompt, imageUrl: imageUrl);
     await _launchApp(
@@ -309,81 +352,89 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
 
   int _currentSuggestionIndex = 0;
 
+  void _switchToPrompt(Map<String, dynamic> doc, {required bool isNext}) {
+    _typewriterController.reset();
+    setState(() {
+      _swipeNext = isNext;
+      _currentDocId = doc['docId'].toString();
+      _currentData = Map<String, dynamic>.from(doc)..remove('docId');
+      _isUnlocked = false;
+      _showPrompt = false;
+      _isGenerating = false;
+      _isCopied = false;
+      _loadingApp = null;
+      _currentTypedText = "";
+    });
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+    _checkFavorite();
+  }
+
   void _openNextSimilarPrompt() {
     if (_suggestedPrompts.isEmpty) return;
-    final nextDoc = _suggestedPrompts[_currentSuggestionIndex % _suggestedPrompts.length];
+    final nextDoc =
+        _suggestedPrompts[_currentSuggestionIndex % _suggestedPrompts.length];
     _currentSuggestionIndex++;
-
-    final nextDocId = nextDoc['docId'] as String;
-    final nextData = Map<String, dynamic>.from(nextDoc)
-      ..remove('docId');
-
-    Navigator.pushReplacement(
-      context,
-      PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            PromptViewScreen(data: nextData, docId: nextDocId),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          const begin = Offset(1.0, 0.0);
-          const end = Offset.zero;
-          const curve = Curves.easeInOutCubic;
-          final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-          return SlideTransition(position: animation.drive(tween), child: child);
-        },
-        transitionDuration: const Duration(milliseconds: 300),
-      ),
-    );
+    _switchToPrompt(nextDoc, isNext: true);
   }
 
   void _openPreviousSimilarPrompt() {
     if (_suggestedPrompts.isEmpty) return;
-    _currentSuggestionIndex = (_currentSuggestionIndex - 1 + _suggestedPrompts.length) % _suggestedPrompts.length;
+    _currentSuggestionIndex =
+        (_currentSuggestionIndex - 1 + _suggestedPrompts.length) %
+            _suggestedPrompts.length;
     final prevDoc = _suggestedPrompts[_currentSuggestionIndex];
-
-    final prevDocId = prevDoc['docId'] as String;
-    final prevData = Map<String, dynamic>.from(prevDoc)
-      ..remove('docId');
-
-    Navigator.pushReplacement(
-      context,
-      PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            PromptViewScreen(data: prevData, docId: prevDocId),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          const begin = Offset(-1.0, 0.0);
-          const end = Offset.zero;
-          const curve = Curves.easeInOutCubic;
-          final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-          return SlideTransition(position: animation.drive(tween), child: child);
-        },
-        transitionDuration: const Duration(milliseconds: 300),
-      ),
-    );
+    _switchToPrompt(prevDoc, isNext: false);
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final title = (widget.data['title'] as String?)?.trim() ?? 'Untitled';
-    final imageUrl = (widget.data['imageUrl'] as String?)?.trim() ?? '';
+    final title = (_currentData['title'] as String?)?.trim() ?? 'Untitled';
+    final imageUrl = (_currentData['imageUrl'] as String?)?.trim() ?? '';
 
     return Scaffold(
       backgroundColor:
           isDark ? AppColors.darkBackground : AppColors.lightBackground,
-      body: GestureDetector(
-        onHorizontalDragEnd: (details) {
-          // Swipe left (negative velocity) -> open next similar prompt
-          if (details.primaryVelocity != null && details.primaryVelocity! < -300) {
-            _openNextSimilarPrompt();
-          }
-          // Swipe right (positive velocity) -> open previous similar prompt
-          else if (details.primaryVelocity != null && details.primaryVelocity! > 300) {
-            _openPreviousSimilarPrompt();
-          }
-        },
-        child: Stack(
-          children: [
+      body: Column(
+        children: [
+          Expanded(
+            child: GestureDetector(
+              onHorizontalDragEnd: (details) {
+                // Swipe left (negative velocity) -> open next similar prompt
+                if (details.primaryVelocity != null &&
+                    details.primaryVelocity! < -300) {
+                  _openNextSimilarPrompt();
+                }
+                // Swipe right (positive velocity) -> open previous similar prompt
+                else if (details.primaryVelocity != null &&
+                    details.primaryVelocity! > 300) {
+                  _openPreviousSimilarPrompt();
+                }
+              },
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                transitionBuilder: (child, animation) {
+                  final beginOffset = _swipeNext
+                      ? const Offset(0.18, 0.0)
+                      : const Offset(-0.18, 0.0);
+                  final slide = Tween<Offset>(
+                    begin: beginOffset,
+                    end: Offset.zero,
+                  ).animate(CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                  ));
+                  return FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(position: slide, child: child),
+                  );
+                },
+                child: Stack(
+                  key: ValueKey(_currentDocId),
+                  children: [
             SafeArea(
               top: true,
               bottom: false,
@@ -605,15 +656,31 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                                         ? const Color(0xFF111111)
                                         : Colors.white,
                                   ),
-                                  label: Text(
-                                    'Generate Prompt',
-                                    style: TextStyle(
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: isDark
-                                          ? const Color(0xFF111111)
-                                          : Colors.white,
-                                    ),
+                                  label: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'Generate Prompt',
+                                        style: TextStyle(
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.bold,
+                                          color: isDark
+                                              ? const Color(0xFF111111)
+                                              : Colors.white,
+                                        ),
+                                      ),
+                                      if (!_isUnlocked) ...[
+                                        const SizedBox(width: 8),
+                                        _AdBadge(
+                                          backgroundColor: isDark
+                                              ? Colors.black.withValues(alpha: 0.14)
+                                              : Colors.white.withValues(alpha: 0.2),
+                                          textColor: isDark
+                                              ? const Color(0xFF111111)
+                                              : Colors.white,
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: isDark
@@ -635,27 +702,59 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                   children: [
                     Expanded(
                       child: TextButton.icon(
-                        onPressed: () => _launchAppDirect(
-                          androidPackage: 'com.openai.chatgpt',
-                          iosUrlScheme: 'chatgpt://',
-                          appName: 'ChatGPT',
-                          imageUrl: imageUrl,
-                        ),
-                        icon: Image.asset(
-                          'assets/chatgpt.png',
-                          width: 16,
-                          height: 16,
-                          color: const Color(0xFF10A37F),
-                        ),
-                        label: Text(
-                          'Try ChatGPT',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.9)
-                                : const Color(0xFF2D3139),
-                          ),
+                        onPressed: (_isGenerating || _loadingApp != null)
+                            ? null
+                            : () => _launchAppDirect(
+                                  androidPackage: 'com.openai.chatgpt',
+                                  iosUrlScheme: 'chatgpt://',
+                                  appName: 'ChatGPT',
+                                  imageUrl: imageUrl,
+                                ),
+                        icon: _loadingApp == 'ChatGPT'
+                            ? SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    isDark ? Colors.white : const Color(0xFF18181B),
+                                  ),
+                                ),
+                              )
+                            : Image.asset(
+                                'assets/chatgpt.png',
+                                width: 16,
+                                height: 16,
+                                color: const Color(0xFF10A37F),
+                              ),
+                        label: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'Try ChatGPT',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark
+                                      ? Colors.white.withValues(alpha: 0.9)
+                                      : const Color(0xFF2D3139),
+                                ),
+                              ),
+                            ),
+                            if (!_isUnlocked) ...[
+                              const SizedBox(width: 5),
+                              _AdBadge(
+                                backgroundColor: isDark
+                                    ? Colors.white.withValues(alpha: 0.12)
+                                    : Colors.black.withValues(alpha: 0.08),
+                                textColor: isDark
+                                    ? Colors.white70
+                                    : const Color(0xFF4B5563),
+                              ),
+                            ],
+                          ],
                         ),
                         style: TextButton.styleFrom(
                           backgroundColor: isDark
@@ -676,26 +775,58 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                     const SizedBox(width: 10),
                     Expanded(
                       child: TextButton.icon(
-                        onPressed: () => _launchAppDirect(
-                          androidPackage: 'com.google.android.apps.bard',
-                          iosUrlScheme: 'googlegemini://',
-                          appName: 'Gemini',
-                          imageUrl: imageUrl,
-                        ),
-                        icon: Image.asset(
-                          'assets/gemini.png',
-                          width: 16,
-                          height: 16,
-                        ),
-                        label: Text(
-                          'Try Gemini',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.9)
-                                : const Color(0xFF2D3139),
-                          ),
+                        onPressed: (_isGenerating || _loadingApp != null)
+                            ? null
+                            : () => _launchAppDirect(
+                                  androidPackage: 'com.google.android.apps.bard',
+                                  iosUrlScheme: 'googlegemini://',
+                                  appName: 'Gemini',
+                                  imageUrl: imageUrl,
+                                ),
+                        icon: _loadingApp == 'Gemini'
+                            ? SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    isDark ? Colors.white : const Color(0xFF18181B),
+                                  ),
+                                ),
+                              )
+                            : Image.asset(
+                                'assets/gemini.png',
+                                width: 16,
+                                height: 16,
+                              ),
+                        label: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'Try Gemini',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark
+                                      ? Colors.white.withValues(alpha: 0.9)
+                                      : const Color(0xFF2D3139),
+                                ),
+                              ),
+                            ),
+                            if (!_isUnlocked) ...[
+                              const SizedBox(width: 5),
+                              _AdBadge(
+                                backgroundColor: isDark
+                                    ? Colors.white.withValues(alpha: 0.12)
+                                    : Colors.black.withValues(alpha: 0.08),
+                                textColor: isDark
+                                    ? Colors.white70
+                                    : const Color(0xFF4B5563),
+                              ),
+                            ],
+                          ],
                         ),
                         style: TextButton.styleFrom(
                           backgroundColor: isDark
@@ -865,6 +996,44 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
     ),
   ),
 ],
+                ),
+              ),
+            ),
+          ),
+          const SafeArea(
+            top: false,
+            child: AdBannerWidget(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AdBadge extends StatelessWidget {
+  final Color backgroundColor;
+  final Color textColor;
+
+  const _AdBadge({
+    required this.backgroundColor,
+    required this.textColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        'Ad',
+        style: TextStyle(
+          fontSize: 9.5,
+          fontWeight: FontWeight.w700,
+          color: textColor,
+          height: 1.1,
         ),
       ),
     );
