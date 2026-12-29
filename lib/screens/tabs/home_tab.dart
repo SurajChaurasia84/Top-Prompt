@@ -8,6 +8,7 @@ import '../category_prompts_screen.dart';
 import '../fallback_screen.dart';
 import '../../widgets/shimmer_prompt_grid.dart';
 import '../../widgets/cached_prompt_image.dart';
+import '../../widgets/ad_banner_widget.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
@@ -230,7 +231,10 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     final isDark = widget.isDark;
 
     if (_isLoading) {
-      return ShimmerPromptGrid(isDark: isDark);
+      return ShimmerPromptGrid(
+        isDark: isDark,
+        showHorizontalSection: true,
+      );
     }
 
     if (_error != null || _allDocs.isEmpty) {
@@ -390,6 +394,9 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                                 );
                               },
                             ),
+                          ),
+                          const AdBannerWidget(
+                            margin: EdgeInsets.only(top: 10),
                           ),
                           const SizedBox(height: 12),
                           Padding(
