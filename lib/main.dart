@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'constants/app_theme.dart';
 import 'screens/mainscreen.dart';
@@ -15,7 +14,6 @@ void main() {
 }
 
 Future<void> _initAfterFirstFrame() async {
-  MobileAds.instance.initialize();
   try {
     final prefs = await SharedPreferences.getInstance();
     final String? savedTheme = prefs.getString('theme_mode');
