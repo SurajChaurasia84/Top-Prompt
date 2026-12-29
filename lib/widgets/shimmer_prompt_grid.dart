@@ -5,7 +5,13 @@ import 'package:shimmer/shimmer.dart';
 /// YouTube-style sweeping shimmer placeholder grid
 class ShimmerPromptGrid extends StatelessWidget {
   final bool isDark;
-  const ShimmerPromptGrid({super.key, required this.isDark});
+  final bool showHorizontalSection;
+
+  const ShimmerPromptGrid({
+    super.key,
+    required this.isDark,
+    this.showHorizontalSection = false,
+  });
 
   static const List<double> _mockHeights = [
     220.0,
@@ -52,6 +58,44 @@ class ShimmerPromptGrid extends StatelessWidget {
               ),
             ),
           ),
+
+          if (showHorizontalSection) ...[
+            const SizedBox(height: 4),
+            // ── Mock Horizontal Slider ──
+            SizedBox(
+              height: 180,
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                scrollDirection: Axis.horizontal,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: 4,
+                itemBuilder: (context, index) {
+                  return Container(
+                    width: 140,
+                    margin: const EdgeInsets.only(right: 6),
+                    decoration: BoxDecoration(
+                      color: baseColor,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 14),
+            // ── Mock "For You" Title ──
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Container(
+                width: 72,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: baseColor,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
 
           // ── Mock Staggered Grid ──
           Expanded(
