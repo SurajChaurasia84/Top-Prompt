@@ -139,17 +139,41 @@ class PromptDataService {
     return [];
   }
 
+  /// Extracts deduplicated category names from a prompt map (supports both `category` and `categories`).
+  static List<String> extractCategories(Map<String, dynamic> raw) {
+    final List<String> result = [];
+    final Set<String> seenLower = {};
+
+    void addCat(dynamic value) {
+      if (value == null) return;
+      if (value is List) {
+        for (final item in value) {
+          addCat(item);
+        }
+        return;
+      }
+      final s = value.toString().trim();
+      if (s.isEmpty) return;
+      final lower = s.toLowerCase();
+      if (seenLower.add(lower)) {
+        result.add(s);
+      }
+    }
+
+    addCat(raw['category']);
+    addCat(raw['categories']);
+    return result;
+  }
+
   static Map<String, dynamic> _normalizePrompt(Map<String, dynamic> raw) {
     final docId = (raw['docId'] ?? raw['id'] ?? 'p_${raw.hashCode}').toString();
     final title = (raw['title'] as String?)?.trim() ?? 'Untitled';
     final prompt = (raw['prompt'] as String?)?.trim() ?? '';
     final imageUrl = (raw['imageUrl'] ?? raw['image'] as String?)?.trim() ?? '';
 
-    String category = 'Trending';
-    if (raw['category'] != null && raw['category'].toString().isNotEmpty) {
-      category = raw['category'].toString();
-    } else if (raw['categories'] is List && (raw['categories'] as List).isNotEmpty) {
-      category = (raw['categories'] as List).first.toString();
+    final categories = extractCategories(raw);
+    if (categories.isEmpty) {
+      categories.add('Trending');
     }
 
     return {
@@ -158,7 +182,8 @@ class PromptDataService {
       'prompt': prompt,
       'imageUrl': imageUrl,
       'image': imageUrl,
-      'category': category,
+      'category': categories.first,
+      'categories': categories,
     };
   }
 }
