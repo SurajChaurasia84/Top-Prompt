@@ -64,12 +64,16 @@ class PromptDataService {
         } catch (_) {}
       }
 
-      if (!forceRefresh && _checkedRemoteThisSession && localPrompts.isNotEmpty) {
+      if (!forceRefresh && localPrompts.isNotEmpty) {
         _memoryCache = localPrompts;
+        if (!_checkedRemoteThisSession) {
+          _checkedRemoteThisSession = true;
+          _syncInBackground(localVersion);
+        }
         return localPrompts;
       }
 
-      // Check remote version
+      // Check remote version (only reached when local cache is empty or forceRefresh is true)
       int? remoteVersion;
       try {
         final verRes = await http
@@ -103,6 +107,25 @@ class PromptDataService {
     } catch (_) {
       return _memoryCache ?? [];
     }
+  }
+
+  /// Silent background check once per session so startup never blocks on network.
+  static Future<void> _syncInBackground(int localVersion) async {
+    try {
+      final verRes = await http
+          .get(Uri.parse(_versionUrl))
+          .timeout(const Duration(seconds: 4));
+      if (verRes.statusCode == 200) {
+        final verData = jsonDecode(verRes.body) as Map<String, dynamic>;
+        final remoteVersion = verData['version'] as int? ?? 1;
+        if (remoteVersion > localVersion) {
+          final freshPrompts = await _fetchRemotePrompts(newVersion: remoteVersion);
+          if (freshPrompts.isNotEmpty) {
+            _memoryCache = freshPrompts;
+          }
+        }
+      }
+    } catch (_) {}
   }
 
   /// Downloads prompts.json and saves to cache
