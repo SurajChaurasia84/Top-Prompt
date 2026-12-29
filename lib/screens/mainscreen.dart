@@ -90,64 +90,12 @@ class _MainScreenState extends State<MainScreen> {
         },
         child: Scaffold(
         extendBody: true,
-        appBar: _currentIndex == 3
+        appBar: (_currentIndex == 0 || _currentIndex == 3)
             ? null
             : AppBar(
                 systemOverlayStyle: overlayStyle,
                 leading: null,
-                title: _currentIndex == 0
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(
-                                    alpha: isDark ? 0.35 : 0.08,
-                                  ),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: Image.asset(
-                                'assets/icon.png',
-                                fit: BoxFit.cover,
-                                errorBuilder: (ctx, err, st) => Container(
-                                  color: isDark
-                                      ? const Color(0xFF27272A)
-                                      : const Color(0xFF18181B),
-                                  child: const Icon(
-                                    Icons.auto_awesome,
-                                    color: Colors.white,
-                                    size: 18,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Top Prompt',
-                            style: TextStyle(
-                              fontFamily: 'Montserrat',
-                              fontWeight: FontWeight.w800,
-                              fontSize: 19.5,
-                              letterSpacing: -0.4,
-                              color: isDark
-                                  ? Colors.white
-                                  : const Color(0xFF18181B),
-                            ),
-                          ),
-                        ],
-                      )
-                    : _currentIndex == 1
+                title: _currentIndex == 1
                         ? Container(
                         height: 42,
                         decoration: BoxDecoration(
