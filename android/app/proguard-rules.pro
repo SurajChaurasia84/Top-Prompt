@@ -12,3 +12,6 @@
 
 # Google Mobile Ads
 -keep class com.google.android.gms.ads.** { *; }
+
+# Keep flutter_local_notifications (prevents R8/Gson stripping in release)
+-keep class com.dexterous.flutterlocalnotifications.** { *; }
