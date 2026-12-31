@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'constants/app_theme.dart';
 import 'screens/mainscreen.dart';
 import 'services/notification_service.dart';
+import 'services/update_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +30,7 @@ Future<void> _initAfterFirstFrame() async {
     }
   } catch (_) {}
   await NotificationService.init(MyApp.navigatorKey);
+  UpdateService.checkForFlexibleUpdate();
 }
 
 class MyApp extends StatefulWidget {
