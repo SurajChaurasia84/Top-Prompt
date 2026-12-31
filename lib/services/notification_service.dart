@@ -112,8 +112,8 @@ class NotificationService {
       await _plugin.cancelAll();
 
       final now = DateTime.now();
-      final pool = List<Map<String, dynamic>>.from(prompts)..shuffle(Random());
-      final startDayOffset = now.hour < 19 ? 0 : 1;
+      final rng = Random();
+      final pool = List<Map<String, dynamic>>.from(prompts)..shuffle(rng);
       final daysCount = min(7, pool.length);
 
       const dailyDetails = NotificationDetails(
@@ -142,14 +142,25 @@ class NotificationService {
                 ? '$title — Tap to try now!'
                 : 'Tap to generate today\'s trending AI prompt!';
 
-        final scheduledLocal = DateTime(
+        // Random daytime hour (9 AM - 8 PM) & minute each day
+        final randHour = 9 + rng.nextInt(12);
+        final randMinute = rng.nextInt(60);
+        var scheduledLocal = DateTime(
           now.year,
           now.month,
-          now.day + startDayOffset + i,
-          19,
-          0,
+          now.day + i,
+          randHour,
+          randMinute,
         );
-        if (!scheduledLocal.isAfter(now)) continue;
+        if (!scheduledLocal.isAfter(now)) {
+          scheduledLocal = DateTime(
+            now.year,
+            now.month,
+            now.day + i + 1,
+            randHour,
+            randMinute,
+          );
+        }
 
         final tzTime = tz.TZDateTime.from(scheduledLocal, tz.UTC);
         await _plugin.zonedSchedule(
@@ -165,7 +176,7 @@ class NotificationService {
         );
       }
 
-      // Inactivity reminders (reset on every app open)
+      // Inactivity reminders (reset on every app open, random daytime slot)
       const reminderDetails = NotificationDetails(
         android: AndroidNotificationDetails(
           _reminderChannelId,
@@ -177,7 +188,7 @@ class NotificationService {
       );
 
       final twoDaysLater = tz.TZDateTime.from(
-        DateTime(now.year, now.month, now.day + 2, 18, 0),
+        DateTime(now.year, now.month, now.day + 2, 9 + rng.nextInt(12), rng.nextInt(60)),
         tz.UTC,
       );
       await _plugin.zonedSchedule(
@@ -193,7 +204,7 @@ class NotificationService {
       );
 
       final fiveDaysLater = tz.TZDateTime.from(
-        DateTime(now.year, now.month, now.day + 5, 18, 0),
+        DateTime(now.year, now.month, now.day + 5, 9 + rng.nextInt(12), rng.nextInt(60)),
         tz.UTC,
       );
       await _plugin.zonedSchedule(
