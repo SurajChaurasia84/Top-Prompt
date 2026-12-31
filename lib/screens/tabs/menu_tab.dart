@@ -273,7 +273,7 @@ class MenuTab extends StatelessWidget {
             // ── Clean App Version Footer ──
             Center(
               child: Text(
-                'Version 1.0.2',
+                'Version 1.0.3',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
