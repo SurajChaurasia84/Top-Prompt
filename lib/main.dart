@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'constants/app_theme.dart';
 import 'screens/mainscreen.dart';
+import 'services/notification_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,10 +28,14 @@ Future<void> _initAfterFirstFrame() async {
       MyApp.themeNotifier.value = initialTheme;
     }
   } catch (_) {}
+  await NotificationService.init(MyApp.navigatorKey);
 }
 
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
 
   // Global static notifier to change themes from anywhere in the app
   static final ValueNotifier<ThemeMode> themeNotifier = 
@@ -47,6 +52,7 @@ class _MyAppState extends State<MyApp> {
       valueListenable: MyApp.themeNotifier,
       builder: (context, currentMode, _) {
         return MaterialApp(
+          navigatorKey: MyApp.navigatorKey,
           title: 'Top Prompt',
           debugShowCheckedModeBanner: false,
           themeMode: currentMode,
