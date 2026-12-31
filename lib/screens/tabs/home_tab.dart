@@ -4,6 +4,7 @@ import '../../constants/app_theme.dart';
 import '../../services/prompt_data_service.dart';
 import '../prompt_view_screen.dart';
 import '../../services/favorites_service.dart';
+import '../../services/notification_service.dart';
 import '../category_prompts_screen.dart';
 import '../fallback_screen.dart';
 import '../../widgets/shimmer_prompt_grid.dart';
@@ -152,6 +153,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
     if (cached != null && cached.isNotEmpty) {
       final list = List<Map<String, dynamic>>.from(cached)..shuffle();
       FavoritesService.cachePrompts(list);
+      NotificationService.resetAndSchedule(list);
       if (mounted) {
         setState(() {
           _updateSections(list);
@@ -173,6 +175,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
       if (all.isNotEmpty) {
         all.shuffle();
         FavoritesService.cachePrompts(all);
+        NotificationService.resetAndSchedule(all);
       }
       if (mounted) {
         setState(() {
