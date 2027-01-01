@@ -299,16 +299,6 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
           setState(() => _isCopied = false);
         }
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Prompt copied to clipboard!'),
-          duration: const Duration(seconds: 1),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      );
     }
   }
 
