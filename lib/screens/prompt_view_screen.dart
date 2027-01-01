@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:share_plus/share_plus.dart';
 import '../services/prompt_data_service.dart';
 import '../services/favorites_service.dart';
 import '../services/history_service.dart';
@@ -598,48 +599,88 @@ class _PromptViewScreenState extends State<PromptViewScreen> with SingleTickerPr
                                   ),
                                 ),
                                 const SizedBox(height: 10),
-                                // Copy Prompt Button
-                                ElevatedButton.icon(
-                                  onPressed: () => _handleCopyPrompt(imageUrl),
-                                  icon: Icon(
-                                    _isCopied
-                                        ? Icons.check_circle_rounded
-                                        : Icons.copy_rounded,
-                                    size: 18,
-                                    color: _isCopied
-                                        ? const Color(0xFF10A37F)
-                                        : (isDark ? const Color(0xFF111111) : Colors.white),
-                                  ),
-                                  label: Text(
-                                    _isCopied ? 'Copied to Clipboard' : 'Copy Prompt',
-                                    style: TextStyle(
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: _isCopied
-                                          ? const Color(0xFF10A37F)
-                                          : (isDark ? const Color(0xFF111111) : Colors.white),
+                                // Copy Prompt & Circular Share Button Row
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: ElevatedButton.icon(
+                                        onPressed: () => _handleCopyPrompt(imageUrl),
+                                        icon: Icon(
+                                          _isCopied
+                                              ? Icons.check_circle_rounded
+                                              : Icons.copy_rounded,
+                                          size: 18,
+                                          color: _isCopied
+                                              ? const Color(0xFF10A37F)
+                                              : (isDark ? const Color(0xFF111111) : Colors.white),
+                                        ),
+                                        label: Text(
+                                          _isCopied ? 'Copied to Clipboard' : 'Copy Prompt',
+                                          style: TextStyle(
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.bold,
+                                            color: _isCopied
+                                                ? const Color(0xFF10A37F)
+                                                : (isDark ? const Color(0xFF111111) : Colors.white),
+                                          ),
+                                        ),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: _isCopied
+                                              ? (isDark
+                                                  ? const Color(0xFF10281E)
+                                                  : const Color(0xFFE8F5E9))
+                                              : (isDark
+                                                  ? Colors.white
+                                                  : const Color(0xFF18181B)),
+                                          padding: const EdgeInsets.symmetric(vertical: 13),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(16),
+                                            side: _isCopied
+                                                ? BorderSide(
+                                                    color: const Color(0xFF10A37F)
+                                                        .withValues(alpha: 0.5),
+                                                  )
+                                                : BorderSide.none,
+                                          ),
+                                          elevation: 0,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: _isCopied
-                                        ? (isDark
-                                            ? const Color(0xFF10281E)
-                                            : const Color(0xFFE8F5E9))
-                                        : (isDark
-                                            ? Colors.white
-                                            : const Color(0xFF18181B)),
-                                    padding: const EdgeInsets.symmetric(vertical: 13),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                      side: _isCopied
-                                          ? BorderSide(
-                                              color: const Color(0xFF10A37F)
-                                                  .withValues(alpha: 0.5),
-                                            )
-                                          : BorderSide.none,
+                                    const SizedBox(width: 10),
+                                    Material(
+                                      color: isDark
+                                          ? const Color(0xFF1E1E22)
+                                          : const Color(0xFFF2F4F7),
+                                      shape: CircleBorder(
+                                        side: BorderSide(
+                                          color: isDark
+                                              ? Colors.white.withValues(alpha: 0.1)
+                                              : Colors.black.withValues(alpha: 0.08),
+                                        ),
+                                      ),
+                                      child: InkWell(
+                                        customBorder: const CircleBorder(),
+                                        onTap: () {
+                                          final promptText =
+                                              _currentData['prompt'] as String? ?? '';
+                                          if (promptText.isNotEmpty) {
+                                            Share.share(promptText, subject: title);
+                                          }
+                                        },
+                                        child: SizedBox(
+                                          width: 46,
+                                          height: 46,
+                                          child: Icon(
+                                            Icons.share_rounded,
+                                            size: 20,
+                                            color: isDark
+                                                ? Colors.white.withValues(alpha: 0.9)
+                                                : const Color(0xFF2D3139),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    elevation: 0,
-                                  ),
+                                  ],
                                 ),
                               ],
                             )
