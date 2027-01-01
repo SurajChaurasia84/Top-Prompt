@@ -107,6 +107,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
   List<Map<String, dynamic>> _featuredDocs = [];
   List<Map<String, dynamic>> _forYouDocs = [];
   bool _isLoading = true;
+  int _adRetryToken = 0;
   String? _error;
 
   void _updateSections(List<Map<String, dynamic>> source) {
@@ -196,9 +197,11 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
   /// On pull-to-refresh:
   /// Check remote version or force fetch, and always shuffle so content feels fresh
   Future<void> _onRefresh() async {
-    setState(() {
-      _isLoading = true;
-    });
+    if (_allDocs.isEmpty) {
+      setState(() {
+        _isLoading = true;
+      });
+    }
 
     try {
       final List<Map<String, dynamic>> all =
@@ -210,6 +213,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
         FavoritesService.cachePrompts(freshList);
         setState(() {
           _updateSections(List.from(freshList));
+          _adRetryToken++;
           _isLoading = false;
           _error = null;
         });
@@ -219,6 +223,7 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
         setState(() {
           _allDocs.shuffle();
           _updateSections(List.from(_allDocs));
+          _adRetryToken++;
           _isLoading = false;
         });
       } else if (mounted) {
@@ -474,8 +479,9 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                         },
                       ),
                     ),
-                    const AdNativeWidget(
-                      margin: EdgeInsets.fromLTRB(4, 8, 4, 0),
+                    AdNativeWidget(
+                      margin: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                      retryToken: _adRetryToken,
                     ),
                     const SizedBox(height: 8),
                     Padding(
