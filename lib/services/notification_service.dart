@@ -27,7 +27,7 @@ class NotificationService {
 
     tz.initializeTimeZones();
 
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher_foreground');
+    const androidInit = AndroidInitializationSettings('ic_notification');
     const initSettings = InitializationSettings(android: androidInit);
 
     await _plugin.initialize(
