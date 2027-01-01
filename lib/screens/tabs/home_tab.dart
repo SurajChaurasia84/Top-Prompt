@@ -9,7 +9,7 @@ import '../category_prompts_screen.dart';
 import '../fallback_screen.dart';
 import '../../widgets/shimmer_prompt_grid.dart';
 import '../../widgets/cached_prompt_image.dart';
-import '../../widgets/ad_banner_widget.dart';
+import '../../widgets/ad_native_widget.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
@@ -474,10 +474,10 @@ class _PromptGridLoaderState extends State<_PromptGridLoader> {
                         },
                       ),
                     ),
-                    const AdBannerWidget(
-                      margin: EdgeInsets.only(top: 10),
+                    const AdNativeWidget(
+                      margin: EdgeInsets.fromLTRB(4, 8, 4, 0),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: Text(
