@@ -61,7 +61,7 @@ class AdService {
   static Future<bool> showRewardedAd({
     required BuildContext context,
     required VoidCallback onRewardEarned,
-    Duration loadTimeout = const Duration(seconds: 5),
+    Duration loadTimeout = const Duration(seconds: 8),
   }) async {
     if (!await hasInternet()) {
       if (context.mounted) _showNoInternetMessage(context);
