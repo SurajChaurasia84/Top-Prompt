@@ -14,6 +14,10 @@ class AdService {
       ? 'ca-app-pub-2209498185642035/5347395987'
       : 'ca-app-pub-3940256099942544/5224354917';
 
+  static String get nativeAdUnitId => kReleaseMode
+      ? 'ca-app-pub-2209498185642035/4316760627'
+      : 'ca-app-pub-3940256099942544/2247696110';
+
   static Future<void>? _initFuture;
 
   /// Lazily initializes MobileAds SDK once before loading any ad.
